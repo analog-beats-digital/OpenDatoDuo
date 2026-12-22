@@ -10,7 +10,7 @@ Open it in Chrome or Edge and play all eight voices. **You don't need a DUO.** T
 
 https://github.com/user-attachments/assets/84b6c892-b3b8-4948-bdd4-05d8a1c860eb
 
-*The video shows all eight voices in the browser, an ocarina note bending with Detune, the install steps, and how to switch voices on a DUO: hold both red arrows for 2 seconds, let go, then tap a color. Turn the sound on for frogs. Read the warnings below before you install.*
+*The video shows all eight voices in the browser, an ocarina note bending with Detune, the install steps, and how to switch voices on a DUO: hold both red arrows for 2 seconds, let go, then tap a color. Turn the sound on for frogs. Won't play? [Download the video](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo-promo.mp4). Read the warnings below before you install.*
 
 <p align="center"><img src="docs/art/warning.svg" width="100%" alt="Hold your frogs! Unofficial, barely tested, unsupported. It could damage your DUO for good. It may void your warranty. Brains 2.1 only, serial 5000 or higher, never downgrade from 2.4.0."></p>
 
