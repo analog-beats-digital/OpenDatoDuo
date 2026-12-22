@@ -1,0 +1,43 @@
+<article class="card" id="studio">
+ <div class="toolbar"><h2>Loop lab</h2><button class="primary" id="run">Play</button><button class="mini" id="write" aria-pressed="false">Record keys</button>
+ <label class="tempo"><input id="speed" aria-label="Loop tempo" type="range" min="50" max="180" value="90"><output id="bpm">90 BPM</output></label></div>
+ <div id="steps" class="steps"></div>
+ <div id="quickKeys" hidden></div>
+ <div class="toolbar"><button class="mini" id="rest">Rest</button><button class="mini" id="undo">Undo</button><button class="mini" id="clear">Clear</button><button class="mini" id="preset">Demo pattern</button></div>
+ <p id="editHint" role="status"></p>
+ <details id="share">
+  <summary>Share or load a loop</summary>
+  <p>Send this code to a friend. It includes the voice, tempo, notes and both pads.</p>
+  <div class="toolbar"><input id="myCode" aria-label="Your loop code" readonly><button class="mini" id="copyCode">Copy code</button></div>
+  <form class="toolbar" id="loadLoop"><input id="otherCode" placeholder="Paste a loop code" aria-label="Loop to load" maxlength="60" autocomplete="off" spellcheck="false" required><button class="mini">Load loop</button></form>
+  <p id="shareStatus" role="status"></p>
+ </details>
+</article>
+</section>
+<section id="songs" hidden>
+ <div class="split intro"><div><h1>Color songbook</h1><p>Listen first, then follow the gold outline. Take as long as you like.</p></div><span id="songCount" class="pix"></span></div>
+ <div class="songstage">
+ <article class="card lesson">
+  <div class="row"><h2 id="songTitle"></h2><select aria-label="Song instrument" id="songVoice"></select></div>
+  <div id="songNotes" aria-label="Song notes"></div>
+  <div id="slideBox" class="slideBox" hidden><label>Detune <input type="range" data-slide="detune" min="0" max="1023" value="512" aria-label="Lesson Detune"></label><label>Wave <input type="range" data-slide="wave" min="0" max="1023" value="512" aria-label="Lesson Wave"></label><label><input type="checkbox" id="autoSlide" checked> Slide for me</label></div>
+  <div class="toolbar"><button id="listen" class="primary">Listen</button><button class="mini" id="restart">Start over</button><button class="mini" id="nextTune">Next tune</button><button class="mini" id="deleteSong" hidden>Delete song</button></div>
+  <div class="songMix"><label class="tempo">Speed <input type="range" aria-label="Song speed" id="pace" min="50" max="150" step="10" value="100"><output id="paceLabel">100%</output></label><div id="lessonVolume"></div></div>
+  <progress id="songProgress" value="0" max="1" aria-label="Correct notes"></progress>
+  <p id="feedback" role="status"></p>
+  <div id="lessonKeys"></div>
+  <small id="progressLabel"></small>
+  <p class="tip">Play with A S D F G H J K L ; or tap the keys. White bars mark keys 6–10. Tap a numbered note above to practice from there.</p>
+ </article>
+ <div><small id="tunesTitle">Choose a tune</small><div id="tunes"></div></div>
+ </div>
+ <article class="card" id="maker">
+  <div class="toolbar"><h2>Make your own song</h2><button class="primary" id="make" aria-pressed="false">Start recording</button><select id="makerVoice" aria-label="Voice for your song"></select><label class="check"><input type="checkbox" id="timing" checked> Keep my timing</label></div>
+  <p>Play any tune and it's written down as colored keys. To tap it in slowly, turn off Keep my timing. Every note then gets one beat.</p>
+  <div id="makerKeys"></div>
+  <div id="makerNotes" class="noteRow" aria-label="Your song"></div>
+  <div class="toolbar" id="marks"><span>Slide this note</span></div>
+  <form class="toolbar" id="saveSong"><button class="mini" type="button" id="makerPlay">Play back</button><button class="mini" type="button" id="makerUndo">Undo</button><button class="mini" type="button" id="makerClear">Clear</button><input id="songName" aria-label="Song name" placeholder="Name your song" maxlength="40" autocomplete="off" required><button class="mini" id="makerSave">Save song</button></form>
+  <p id="makerStatus" role="status"></p>
+ </article>
+</section>

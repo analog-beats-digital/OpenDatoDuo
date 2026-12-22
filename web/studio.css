@@ -1,0 +1,106 @@
+/* The songbook and looper use the same ten key colors as the DUO. */
+nav button{padding:10px 12px}
+#keys i{display:grid;place-items:center;font:600 13px/1 var(--body);color:#130c2c}
+#keys button:nth-child(n+6) i{border-top:4px solid white}
+#keys button:nth-child(4) i,#keys button:nth-child(9) i{color:#fff}
+#keys button.next{outline:4px solid var(--gold);outline-offset:0;background:#fff4ad}
+#keys button.next kbd{background:#2b2350;color:white;padding:1px 4px}
+#keys button.hit{background:var(--c)}
+#keys button.miss{outline:4px solid var(--red)}
+#keys button:focus-visible{outline:4px solid var(--mint)}
+#studio{margin-top:22px;padding:20px 24px}
+#studio h2,.lesson h2{font-size:20px}
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.toolbar .primary,.toolbar .secondary,.mini{padding:9px 12px;font-size:14px}
+.mini{border:2px solid var(--line);color:var(--ink)}
+.mini:hover,.mini[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.tempo{display:flex;gap:10px;align-items:center;font:14px var(--body);margin-left:auto}
+.tempo input[type=range]{background:repeating-linear-gradient(90deg,#a097df 0 7px,#272050 7px 10px)}
+.tempo input[type=range]::-webkit-slider-thumb{border-color:var(--gold);background:var(--gold);height:20px;width:12px}
+.steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;margin:18px 0}
+.step{display:grid;gap:5px;min-width:0}
+.step button{font-size:13px;background:#2b2356;border:2px solid transparent;padding:6px 1px;min-height:34px}
+.step .stepnote{display:grid;gap:6px;padding-bottom:10px;border-bottom:6px solid var(--c,#544880)}
+.stepnote small{margin:0;font:12px var(--body)}
+.stepnote[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:1px}
+.step .drum[aria-pressed=true]{background:var(--mint);color:#150f33}
+.step .drum:last-child[aria-pressed=true]{background:#e99ed7}
+.step.live .stepnote{background:var(--ink);color:var(--night)}
+.step.live small{color:var(--night)}
+#studio p,.lesson p{font-size:14px}
+#write[aria-pressed=true]{background:var(--red);color:var(--night)}
+#songs .intro h1{font-size:clamp(26px,4vw,41px)}
+.songstage{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:26px;align-items:start}
+.lesson{padding:24px;--edge:var(--mint)}
+.lesson .row{gap:10px;flex-wrap:wrap}
+.lesson select{background:#2b2356;color:var(--ink);font:15px var(--body);padding:8px;border:2px solid #867bc7}
+.lesson progress{height:12px;margin-top:16px;border-width:2px;display:block}
+#songNotes{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
+#songNotes button{position:relative;background:var(--c);width:34px;height:34px;color:#100b2e;font:bold 16px var(--body);box-shadow:inset 0 -4px #0003}
+#songNotes .upper{border-top:4px solid white}
+#songNotes .done{opacity:.45}
+#songNotes [aria-current=true]{outline:3px solid white;outline-offset:1px;transform:translateY(-3px)}
+#feedback{min-height:24px;color:var(--gold);margin:16px 0 8px}
+#lessonKeys{margin:14px 0 16px}
+#lessonKeys .keybed{background:#090622}
+#tunes{display:grid;gap:6px}
+#tunes button{border:2px solid transparent;display:flex;text-align:left;align-items:center;gap:13px;padding:10px;color:var(--ink);font:600 15px var(--body)}
+#tunes button[aria-pressed=true]{border-color:var(--mint);background:var(--panel)}
+#tunes button:hover{background:#312563}
+#tunes canvas{width:35px;height:auto;flex-shrink:0}
+#tunes b{margin-left:auto;color:var(--gold)}
+#progressLabel{color:var(--mint)}
+#tunesTitle{display:block;color:var(--gold);margin-bottom:10px}
+#songCount{white-space:nowrap;color:var(--gold)}
+#songs .tempo{margin-left:0}
+#songVoice[hidden]{display:none}
+#songs .card small{margin:0}
+#songs .tip{font-size:13px}
+#studio button,#songs button{touch-action:manipulation}
+#songs .keybed button{touch-action:none}
+@media(max-width:980px){.hearts{display:none}.songstage{grid-template-columns:minmax(0,1fr)}#tunes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:750px){header{flex-wrap:wrap;gap:14px}nav{width:100%;justify-content:space-between}nav button{font-size:13px;padding:9px 6px}#studio,.lesson{padding:16px}.tempo{margin-left:0}.steps{gap:5px}.step button{font-size:11px}.step .drum{font:12px var(--body)}.toolbar{gap:9px}.mini,.toolbar .primary,.toolbar .secondary{font-size:12px;padding:8px}.lesson h2{font-size:17px}#songNotes button{width:28px;height:30px;font-size:14px}#tunes button{font-size:13px;gap:7px;padding:7px 4px}#tunes canvas{width:25px}#keys i{font-size:12px}#lessonKeys .keybed button{height:95px}.keybed{gap:3px}.keybed kbd{font-size:11px}}
+@media(max-width:400px){nav button{font-size:12px;padding:8px 3px}.step .stepnote{font:12px var(--body)}.lesson,#studio{padding:12px}.step button{min-width:0}.step .drum{font-size:10px}#studio .steps{gap:4px}.lesson .tempo input{width:70px}#tunes button{font-size:12px}.keybed span{font-size:9px}}
+.loopButtons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#editLoop{color:var(--mint);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#quickKeys{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:0 0 16px}
+#quickKeys button{background:var(--c);color:#100b2e;font:bold 15px var(--body);height:42px;box-shadow:inset 0 -5px #0003;padding:0}
+#quickKeys button:nth-child(n+6){border-top:4px solid white}
+#quickKeys button:active{transform:translateY(3px)}
+#share{margin-top:16px;border-top:2px dashed var(--line);padding-top:14px}
+#share summary{color:var(--mint);cursor:pointer}
+#share .toolbar{margin-top:12px}
+#share input{background:var(--night);border:2px solid var(--line);padding:10px;cursor:text;font:15px var(--body);width:min(340px,100%);min-width:0}
+#shareStatus{color:var(--gold)}
+#songVoice:disabled{opacity:1;color:var(--ink);appearance:none;border:0;background:var(--night)}
+@media(max-width:615px){.loopButtons{margin-top:14px}.loopButtons .primary{margin-top:4px}#share input{font-size:14px}#quickKeys button{font-size:13px}}
+.songMix,#lessonVolume label{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.songMix{justify-content:space-between;margin-top:16px}
+#lessonVolume label{font:14px var(--body)}
+.lesson{scroll-margin-top:15px}
+@media(max-width:500px){.songMix{gap:6px}#lessonVolume input{width:72px}}
+#sliders{border:0;padding:0;margin:0 2px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;min-width:0}
+#sliders label{flex:1 1 84px;min-width:0;font:13px var(--pixel);display:grid;gap:6px}#sliders input{width:100%}
+#sliders .mini{padding:5px 8px;font-size:12px;color:inherit;border-color:#8d84c0}#sliders:disabled{opacity:.45}
+#sliderTip{display:block;margin:8px 2px 14px;font-size:13px;min-height:2.8em}
+/* Slides, Bend school and the song maker. */
+#songNotes button[data-mark]::after,#makerNotes button[data-mark]::after{content:attr(data-mark);position:absolute;top:-13px;right:-5px;font:bold 15px/1 var(--body);color:#100b2e;background:var(--gold);padding:1px 3px}
+.noteRow{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
+.noteRow button{position:relative;background:var(--c);width:34px;height:34px;padding:0;color:#100b2e;font:bold 16px var(--body)}
+.noteRow .upper{border-top:4px solid white}.noteRow [aria-pressed=true]{outline:3px solid white;outline-offset:1px}
+.slideBox{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:14px 0;font:14px var(--body)}
+.slideBox label,.check{display:flex;gap:9px;align-items:center;font:14px var(--body)}
+.slideBox input[type=range]{width:190px;max-width:48vw;background:linear-gradient(90deg,#0000 43%,#7be04a80 43% 57%,#0000 57%),repeating-linear-gradient(90deg,#a097df 0 7px,#272050 7px 10px)}
+.slideBox input[data-slide=wave]{background:repeating-linear-gradient(90deg,#a097df 0 7px,#272050 7px 10px)}
+.slideBox input[type=range]::-webkit-slider-thumb{border-color:var(--gold);background:var(--gold)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+#maker,#bends{margin-top:26px;padding:22px 24px}#maker h2,#bends h2{font-size:20px}#maker p,#bends p{font-size:14px}
+#maker select,#songName{background:var(--night);border:2px solid var(--line);padding:8px;font:15px var(--body);color:var(--ink);min-width:0}#songName{cursor:text;width:min(240px,100%)}
+#make[aria-pressed=true]{background:var(--red)}#makerStatus,#bendReadout{min-height:24px;color:var(--gold)}
+#makerKeys:not(:empty){margin:14px 0}#makerKeys .keybed{background:#090622}
+#bendSteps{margin:14px 0}#bends h3{color:var(--mint);margin-top:8px}.meet{margin-top:30px;font-size:22px}
+#tunes h3{font:600 14px var(--body);color:var(--mint);margin:10px 0 2px}#tunes h3:first-child{margin-top:0}
+.mini:disabled{opacity:.45}
+@media(max-width:980px){#tunes h3{grid-column:1/-1}}
+@media(max-width:750px){#maker,#bends{padding:16px}#makerKeys .keybed button{height:95px}.noteRow button{width:28px;height:30px;font-size:14px}}
+#songVoice:disabled{width:auto;min-width:9.5em;text-align:right}#saveSong{margin-top:14px}#marks{row-gap:8px}

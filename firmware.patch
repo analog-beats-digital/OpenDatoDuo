@@ -1,0 +1,1680 @@
+diff --git a/brains2/apps/duo/duo-firmware/src/DrumSynth.h b/brains2/apps/duo/duo-firmware/src/DrumSynth.h
+index 51afa7f..b0955df 100644
+--- a/brains2/apps/duo/duo-firmware/src/DrumSynth.h
++++ b/brains2/apps/duo/duo-firmware/src/DrumSynth.h
+@@ -37,6 +37,24 @@ void drum_init() {
+ }
+ 
+ void kick_noteon(uint8_t velocity) {
++  AudioNoInterrupts();
++  const bool themed = left_pad.sound.pad(voice, false, velocity);
++  AudioInterrupts();
++  if (themed) {
++    kick_playing = true;
++    kick_on_time = millis();
++    return;
++  }
++#ifdef DUO_BOOM_PCM
++  if (voice == PlayModes::Ocarina) {
++    AudioNoInterrupts();
++    explosion.start(velocity);
++    AudioInterrupts();
++    kick_playing = true;
++    kick_on_time = millis();
++    return;
++  }
++#endif
+   kick_duration = 200 - velocity;
+   AudioNoInterrupts();
+   //sidechain on the pulse osc
+@@ -53,12 +71,30 @@ void kick_noteon(uint8_t velocity) {
+ void kick_noteoff() {
+   AudioNoInterrupts();
+   //sidechain on the pulse osc
+-  osc_pulse.amplitude(0.4f);
++  if (voice != PlayModes::Ocarina) osc_pulse.amplitude(0.4f);
+   AudioInterrupts();
+   kick_playing = 0;
+ }
+ 
+ void hat_noteon(uint8_t velocity) {
++  AudioNoInterrupts();
++  const bool themed = right_pad.sound.pad(voice, true, velocity);
++  AudioInterrupts();
++  if (themed) {
++    hat_playing = true;
++    hat_on_time = millis();
++    return;
++  }
++#ifdef DUO_CHIRP_PCM
++  if (voice == PlayModes::Ocarina) {
++    AudioNoInterrupts();
++    chirp.start(Pad::chirp_position(velocity));
++    AudioInterrupts();
++    hat_playing = true;
++    hat_on_time = millis();
++    return;
++  }
++#endif
+  if(velocity > 63) {
+   hat_snappy.noteOn();
+  }
+diff --git a/brains2/apps/duo/duo-firmware/src/Leds.h b/brains2/apps/duo/duo-firmware/src/Leds.h
+index c466307..300258b 100644
+--- a/brains2/apps/duo/duo-firmware/src/Leds.h
++++ b/brains2/apps/duo/duo-firmware/src/Leds.h
+@@ -47,6 +47,21 @@ const CRGB COLORS[] = {
+   0x444444
+ };
+ 
++// Use the factory key palette even for scales with natural notes.
++CRGB note_color(uint8_t note) {
++  return COLORS[PlayModes::remap(note, play_mode, PlayModes::Factory) % 24];
++}
++
++static const CRGB voice_colors[] = {
++  CRGB(255,90,0), CRGB(0,140,255), CRGB(145,0,255), CRGB(255,0,0),
++  CRGB(100,255,0), CRGB(0,240,240), CRGB(255,210,0), CRGB(255,15,130)
++};
++static_assert(sizeof(voice_colors)/sizeof(*voice_colors) == Instruments::count, "selector colors");
++static void show_selector() {
++  for (unsigned i = 0; i < 8; ++i)
++    leds(i) = i < Instruments::count ? voice_colors[i] : CRGB(0,0,0);
++}
++
+ void led_init();
+ void led_update();
+ void led_data_received();
+@@ -80,8 +95,10 @@ void led_init() {
+      physical_leds[0] = CRGB::Blue;
+   #endif
+ 
++  const unsigned active = Instruments::slot(voice);
++  leds(active) = voice_colors[active];
+   // The key of the current MIDI channel lights up
+-  physical_leds[MIDI_CHANNEL+8] = COLORS[SCALE[MIDI_CHANNEL-1]%24];
++  physical_leds[MIDI_CHANNEL+8] = note_color(SCALE[MIDI_CHANNEL-1]);
+ 
+   FastLED.show();
+   delay(100);
+@@ -95,7 +112,7 @@ void led_init() {
+     write_filter_led(i*8);
+     write_osc_led(i*8);
+ 
+-    physical_leds[i+9] = COLORS[SCALE[i]%24];
++    physical_leds[i+9] = note_color(SCALE[i]);
+     delay(20);
+     FastLED.show();
+   }
+@@ -119,12 +136,12 @@ void led_deinit() {
+ // Updates the LED colour and brightness to match the stored sequence
+ void led_update() {
+   for (uint16_t i = 0; i < 10; i++) {
+-    physical_leds[i + 9] = COLORS[SCALE[i] % 24];
++    physical_leds[i + 9] = note_color(SCALE[i]);
+   }
+ 
+   for (int l = 0; l < Sequencer::NUM_STEPS; l++) {
+     if (sequencer.get_step_enabled(l)) {
+-      leds(l) = COLORS[sequencer.get_step_note(l) % 24];
++      leds(l) = note_color(sequencer.get_step_note(l));
+     } else {
+       leds(l) = CRGB::Black;
+     }
+@@ -155,7 +172,7 @@ void led_update() {
+         led_play = CRGB::Black;
+ 
+         if (sequencer.get_step_enabled(cur_seq_step)) {
+-          leds(cur_seq_step) = blend(LED_WHITE, COLORS[sequencer.get_step_note(cur_seq_step) % 24], fade_val);
++          leds(cur_seq_step) = blend(LED_WHITE, note_color(sequencer.get_step_note(cur_seq_step)), fade_val);
+         } else {
+           leds(cur_seq_step) = LED_WHITE;
+           leds(cur_seq_step) = leds(cur_seq_step).fadeLightBy(fade_val);
+diff --git a/brains2/apps/duo/duo-firmware/src/Synth.h b/brains2/apps/duo/duo-firmware/src/Synth.h
+index 2cc0e1a..80fcbf0 100644
+--- a/brains2/apps/duo/duo-firmware/src/Synth.h
++++ b/brains2/apps/duo/duo-firmware/src/Synth.h
+@@ -15,12 +15,36 @@
+ #include <synth_pinknoise.h>
+ #include <synth_simple_drum.h>
+ 
++#include "../../ocarina_tone.h"
++
++class Wind : public AudioStream {
++  OcarinaTone::Air air;
++public:
++  bool enabled = false;
++  float amount = 1.f;
++  Wind() : AudioStream(0, nullptr) {}
++  void trigger() { air.trigger(); }
++  void update() override {
++    if (!enabled) return;
++    auto *block = allocate();
++    if (!block) return;
++    for (auto &v : block->data) v = air.sample(amount);
++    transmit(block);
++    release(block);
++  }
++};
++static Wind breath, preview_breath;
++static uint32_t breath_start;
++
++#include "../../ensemble_audio.h"
++
+ // GUItool: begin automatically generated code
+ AudioSynthWaveform       osc_pulse;      //xy=78.10000610351562,97
+ AudioSynthWaveform       osc_saw;        //xy=79.10000610351562,44
+ AudioSynthWaveformDc     dc1;            //xy=88.10000610351562,149
+ AudioEffectCustomEnvelope envelope2;      //xy=227.10000610351562,149
+ AudioMixer4              mixer1;         //xy=255.10000610351562,83
++ColourStream             shaper;
+ AudioFilterStateVariable filter1;        //xy=403.1000061035156,91
+ AudioEffectCustomEnvelope envelope1;      //xy=560.1000061035156,81
+ AudioEffectCustomEnvelope delay_envelope;      //xy=560.1000061035156,81
+@@ -30,21 +54,33 @@ AudioFilterStateVariable delay_filter;         //xy=712.0999755859375,174.100006
+ AudioEffectFade          delay_fader;
+ AudioEffectBitcrusher    bitcrusher1;    //xy=718.1000061035156,81
+ AudioMixer4              mixer_delay;     //xy=728.0999755859375,279.1000061035156
++// The preview has its own gate and pitch. It never sends MIDI or takes a sequencer note.
++AudioSynthWaveform preview_first, preview_second;
++AudioMixer4 preview_mix, dry_mix;
++AudioEffectCustomEnvelope preview_env;
+ AudioMixer4              mixer_output;         //xy=861.1000061035156,100
+ AudioEffectFade          pop_suppressor;          //xy=1062,292
+ AudioAnalyzePeak         peak2;          //xy=987.1000061035156,151
+ AudioSynthNoiseWhite     hat_noise1;
+ AudioSynthSimpleDrum     kick_drum1;
++#include "../../pad_audio.h"
+ AudioEffectCustomEnvelope hat_envelope1;
+ AudioSynthSimpleDrum     hat_snappy;
+ AudioFilterStateVariable hat_filter_bp;
+ AudioFilterStateVariable hat_filter_hp;
+ AudioMixer4              hat_mixer;
++AudioConnection melody_path(melody_bank, 0, mixer1, 3);
++AudioConnection audition_path(audition_bank, 0, preview_mix, 3);
++AudioConnection fx_left(left_pad, 0, kick_mix, 2);
++AudioConnection fx_right(right_pad, 0, hat_mixer, 3);
++AudioConnection wind_path(breath, 0, mixer1, 2);
++AudioConnection preview_wind_path(preview_breath, 0, preview_mix, 2);
+ AudioConnection          patchCord1(osc_pulse, 0, mixer1, 1);
+ AudioConnection          patchCord2(osc_saw, 0, mixer1, 0);
+ AudioConnection          patchCord3(dc1, envelope2);
+ AudioConnection          patchCord4(envelope2, 0, filter1, 1);
+-AudioConnection          patchCord5(mixer1, 0, filter1, 0);
++AudioConnection          patchCord5(mixer1, 0, shaper, 0);
++AudioConnection          patchCord5b(shaper, 0, filter1, 0);
+ AudioConnection          patchCord6(filter1, 0, envelope1, 0);
+ AudioConnection          patchCord7(envelope1, peak1);
+ AudioConnection          patchCord8(envelope1, bitcrusher1);
+@@ -58,7 +94,12 @@ AudioConnection          patchCord13(delay_filter, 2, delay_fader, 0);
+ 
+ 
+ 
+-AudioConnection          patchCord14(bitcrusher1, 0, mixer_output, 0);
++AudioConnection          patchCord14(bitcrusher1, 0, dry_mix, 0);
++AudioConnection preview_a(preview_first, 0, preview_mix, 1);
++AudioConnection preview_b(preview_second, 0, preview_mix, 0);
++AudioConnection preview_c(preview_mix, preview_env);
++AudioConnection preview_d(preview_env, 0, dry_mix, 1);
++AudioConnection dry_out(dry_mix, 0, mixer_output, 0);
+ AudioConnection          patchCord15(bitcrusher1, 0, delay_envelope, 0);
+ AudioConnection          patchCord16(delay_envelope, 0, mixer_delay, 0);
+ // AudioConnection          patchCord13(mixer_delay, delay1);
+@@ -68,8 +109,15 @@ AudioConnection          patchCord22(hat_envelope1, 0, hat_filter_hp, 0);
+ AudioConnection          patchCord23(hat_filter_hp, 2, hat_filter_bp, 0);
+ AudioConnection          patchCord24(hat_filter_bp, 1, hat_mixer, 0);
+ AudioConnection          patchCord25(hat_snappy, 0, hat_mixer, 1);
++#ifdef DUO_CHIRP_PCM
++AudioConnection hat_chirp(chirp, 0, hat_mixer, 2);
++#endif
+ AudioConnection          patchCord26(hat_mixer, 0, mixer_delay, 3);
+-AudioConnection          patchCord27(kick_drum1, 0, mixer_output, 2);
++AudioConnection kick_normal(kick_drum1, 0, kick_mix, 0);
++#ifdef DUO_BOOM_PCM
++AudioConnection kick_boom(explosion, 0, kick_mix, 1);
++#endif
++AudioConnection patchCord27(kick_mix, 0, mixer_output, 2);
+ AudioConnection          patchCord28(hat_mixer, 0, mixer_output, 3);
+ AudioConnection          patchCord29(mixer_output, pop_suppressor);
+ AudioConnection          patchCord30(mixer_output, peak2);
+@@ -79,34 +127,143 @@ void audio_init();
+ void audio_volume(int volume);
+ void synth_update();
+ 
+-void audio_init() {
+-  // assume AudioNoInterrupts
+-  AudioMemory(192); // 260 bytes per block, 2.9ms per block
+-  
++static void configure_voice(AudioSynthWaveform &first, AudioSynthWaveform &second,
++                            AudioMixer4 &mix, AudioEffectCustomEnvelope &env) {
+   // Mixer mixes the oscillators - don't add up to more than 0.8 or the output will clip
+   #if defined(__IMXRT1011__)
+-  mixer1.gain(0, 0.2f); // OSC1
+-  osc_saw.begin(0.4f, 110, WAVEFORM_BANDLIMIT_SAWTOOTH);
+-  osc_pulse.pulseWidth(0.5f);
+-  osc_pulse.begin(.5f, 220, WAVEFORM_BANDLIMIT_PULSE);
++  mix.gain(0, 0.2f); // OSC1
++  second.begin(0.4f, 110, WAVEFORM_BANDLIMIT_SAWTOOTH);
++  first.pulseWidth(0.5f);
++  first.begin(.5f, 220, WAVEFORM_BANDLIMIT_PULSE);
+   #else
+-  osc_saw.begin(0.4f, 110, WAVEFORM_SAWTOOTH);
+-  osc_pulse.pulseWidth(0.5f);
+-  osc_pulse.begin(.4f, 220, WAVEFORM_PULSE);
+-  mixer1.gain(0, 0.4f);
++  second.begin(0.4f, 110, WAVEFORM_SAWTOOTH);
++  first.pulseWidth(0.5f);
++  first.begin(.4f, 220, WAVEFORM_PULSE);
++  mix.gain(0, 0.4f);
+   #endif
+-  mixer1.gain(1, 0.4f); // OSC2
++  mix.gain(1, 0.4f); // OSC2
++
++  if (voice == PlayModes::Ocarina) {
++    // A mostly pure tone with a faint third harmonic.
++    first.begin(0.5f, 220, WAVEFORM_SINE);
++    second.begin(0.4f, 660, WAVEFORM_SINE);
++    mix.gain(0, 0.014f);
++
++  } else if (voice == PlayModes::Chiptune) {
++    first.begin(0.4f, 220, WAVEFORM_BANDLIMIT_PULSE);
++    second.begin(0.4f, 440, WAVEFORM_TRIANGLE);
++    mix.gain(1, 0.3f);
++  }
+ 
++  mix.gain(3, Ensemble::sampled(voice) ? .56f : 0.f);
++  if (Ensemble::sampled(voice)) {
++    mix.gain(0, 0.f);
++    mix.gain(1, 0.f);
++  }
++  Wind &wind = &mix == &mixer1 ? breath : preview_breath;
++  wind.enabled = voice == PlayModes::Ocarina || voice == PlayModes::Woods;
++  if (wind.enabled) wind.trigger();
++  // Amp envelope
++  env.attack(voice == PlayModes::Ocarina ? 26 : voice == PlayModes::Woods ? 18 :
++             voice == PlayModes::Temple ? 85 : voice == PlayModes::Cat ? 8 : 2);
++  env.decay(voice == PlayModes::Ocarina ? 95 : 0);
++  env.sustain(voice == PlayModes::Ocarina ? 0.9f : 1.0f);
++  env.release(400);
++}
++
++static bool voice_open;  // envelope1 is held open while the shaper does the fading
++
++static void voice_on() {
++  if (Controls::uses(voice)) {
++    shaper.colour.on();
++    voice_open = true;
++  }
++  envelope1.noteOn();
++  envelope2.noteOn();
++}
++
++static void voice_off() {
++  if (Controls::uses(voice)) shaper.colour.off();
++  else envelope1.noteOff();
++  envelope2.noteOff();
++}
++
++static Controls::Setting voice_setting() {
++  const float hz = osc_pulse_target_frequency * (voice == PlayModes::Ocarina ? 2.f : 1.f);
++  return Controls::solve(voice, {synth.pulseWidth, synth.filter, synth.resonance, synth.detune,
++                                 synth.release, synth.accent}, hz < 40.f ? 40.f : hz);
++}
++
++// Call after starting a sample, so its first moment already has the right partner.
++static void tune_partner(const Controls::Setting &s) {
++  if (voice == PlayModes::Chiptune || !Ensemble::sampled(voice)) return;
++  melody_bank.sound.partner(s.interval, s.blend);
++}
++
++static uint32_t preview_start;
++static bool preview_active;
++static void switch_voice() {
++  AudioNoInterrupts();
++  melody_bank.sound.stop();
++  shaper.colour.stage = Controls::Colour::Silent;
++  shaper.colour.level = 0;
++  if (voice_open) {
++    envelope1.noteOff();
++    voice_open = false;
++  }
++  left_pad.sound.stop();
++  right_pad.sound.stop();
++  audition_bank.sound.note(voice, midi_note_to_frequency(PlayModes::notes[voice][0]));
++  configure_voice(osc_pulse, osc_saw, mixer1, envelope1);
++#ifdef DUO_BOOM_PCM
++  if (voice != PlayModes::Ocarina) explosion.stop();
++#endif
++#ifdef DUO_CHIRP_PCM
++  if (voice != PlayModes::Ocarina) chirp.stop();
++#endif
++  configure_voice(preview_first, preview_second, preview_mix, preview_env);
++  const bool harmonic = PlayModes::uses_harmonic_pair(voice);
++  preview_first.frequency(voice == PlayModes::Ocarina ? 587.32f : 293.66f);
++  preview_second.frequency(voice == PlayModes::Ocarina ? 1761.96f : harmonic ? 587.32f : 294.5f);
++  dry_mix.gain(1, 0.45f);
++  preview_env.release(75);
++  preview_env.noteOn();
++  preview_active = true;
++  preview_start = millis();
++  AudioInterrupts();
++}
++
++static void update_preview() {
++  if (millis() - preview_start >= 350 && audition_bank.sound.active()) {
++    AudioNoInterrupts();
++    audition_bank.sound.stop();
++    AudioInterrupts();
++  }
++  if (preview_active && millis() - preview_start >= 230) {
++    preview_env.noteOff();
++    preview_breath.enabled = false;
++    preview_active = false;
++  }
++}
++
++void audio_init() {
++  // assume AudioNoInterrupts
++#ifdef DUO_BOOM_PCM
++  kick_mix.gain(1, 0.55f);
++#endif
++#ifdef DUO_CHIRP_PCM
++  hat_mixer.gain(2, 0.48f);
++#endif
++  kick_mix.gain(2, .48f);
++  hat_mixer.gain(3, .44f);
++  AudioMemory(192); // 260 bytes per block, 2.9ms per block
++
++  configure_voice(osc_pulse, osc_saw, mixer1, envelope1);
+   // Filter
+   filter1.resonance(0.7f); // range 0.7-5.0
+   filter1.frequency(400);
+   filter1.octaveControl(4);
+ 
+-  // Amp envelope
+-  envelope1.attack(2);
+-  envelope1.decay(0);
+-  envelope1.sustain(1.0f);
+-  envelope1.release(400);
+ 
+   // Filter envelope
+   dc1.amplitude(1.0); // Filter env needs an input signal
+@@ -191,16 +348,61 @@ void synth_update() {
+   // Audio interrupts have to be off to apply settings
+   AudioNoInterrupts();
+ 
+-  osc_saw.frequency(osc_saw_frequency);
+-  osc_saw.amplitude(osc_saw_amplitude);
+-  
+-  osc_pulse.frequency(osc_pulse_frequency/2);
+-  osc_pulse.pulseWidth(osc_pulse_pulseWidth);
++  const bool custom = Controls::uses(voice);
++  shaper.enabled = custom;
++  if (custom) {
++    const auto s = voice_setting();
++    const float wind_hz = voice == PlayModes::Ocarina
++        ? OcarinaTone::pitch(osc_pulse_frequency, millis() - breath_start, s.bend, s.vibrato) : 0.f;
++    const float hz = osc_pulse_frequency < 40.f ? 40.f : osc_pulse_frequency;
++    shaper.colour.set(voice, s, voice == PlayModes::Ocarina ? wind_hz : hz, AUDIO_SAMPLE_RATE_EXACT);
++    breath.amount = s.breath;
++    osc_saw_amplitude = .4f;
++    if (voice == PlayModes::Ocarina) {
++      // The second oscillator is a faint third harmonic.
++      osc_pulse.frequency(wind_hz);
++      osc_saw.frequency(wind_hz < 7000.f ? 3.f * wind_hz : 0.f);
++      if (wind_hz >= 7000.f) osc_saw_amplitude = 0.f;
++    } else if (voice == PlayModes::Chiptune) {
++      const float robot_mix = synth.pulseWidth > 640 ? (synth.pulseWidth - 640) / 383.f : 0.f;
++      osc_pulse.frequency(osc_pulse_frequency);
++      osc_saw.frequency(osc_pulse_frequency * (s.interval > 0.f ? s.interval : 2.f));
++      mixer1.gain(0, (s.interval > 0.f ? .6f : .5f) * s.blend * (1.f-robot_mix));
++      mixer1.gain(1, .3f * (1.f-robot_mix));
++      mixer1.gain(3, .56f * robot_mix);
++    } else {
++      tune_partner(s);
++      melody_bank.sound.repeat = s.repeat && !shaper.colour.silent();
++    }
+ 
+-  filter1.frequency((synth.filter/2)+30);
+-  filter1.resonance(filter_resonance); // 0.7-3.2 range
++    filter1.octaveControl(s.octaves);
++    filter1.frequency(Controls::filter_base(s));
++    filter1.resonance(s.q);
++    envelope2.attack(s.sweep_ms);
++    const float tail = s.release_ms * 1.3f;
++    envelope2.release(tail < 300.f ? 300 : tail > 1400.f ? 1400 : int(tail));
+ 
+-  envelope1.release(((synth.release*synth.release) >> 11)+30);
++    // The shaper fades the note. Keep the old envelope open until it finishes.
++    envelope1.attack(1);
++    envelope1.decay(0);
++    envelope1.sustain(1.f);
++    envelope1.release(10);
++    if (voice_open && shaper.colour.silent()) {
++      envelope1.noteOff();
++      voice_open = false;
++    }
++  } else {
++    osc_saw.frequency(osc_saw_frequency);
++    osc_pulse.frequency(osc_pulse_frequency/2);
++    filter1.octaveControl(4);
++    filter1.frequency((synth.filter / 2) + 30);
++    filter1.resonance(filter_resonance); // 0.7-3.2 range
++    envelope2.attack(15);
++    envelope2.release(300);
++    envelope1.release(((synth.release*synth.release) >> 11) + 30);
++  }
++  osc_pulse.pulseWidth(osc_pulse_pulseWidth);
++  osc_saw.amplitude(osc_saw_amplitude);
+ 
+   bitcrusher1.sampleRate(bitcrusher_samplerate);
+ 
+diff --git a/brains2/apps/duo/ensemble.h b/brains2/apps/duo/ensemble.h
+new file mode 100644
+index 0000000..50eb54d
+--- /dev/null
++++ b/brains2/apps/duo/ensemble.h
+@@ -0,0 +1,125 @@
++#pragma once
++#include "play_modes.h"
++#include "pad_player.h"
++
++namespace Ensemble {
++using namespace PlayModes;
++struct Clip {
++  const int16_t *data;
++  uint32_t frames;
++  bool loop;
++};
++#include "voice_bank.inc"
++
++// Q16 interpolation at half the 44.1 kHz output rate.
++struct Reader {
++  const Clip *clip = nullptr;
++  uint32_t phase = 0, step = 0;
++  void start(const Clip &c, float ratio) {
++    clip = &c;
++    phase = 0;
++    tune(ratio);
++  }
++  void tune(float ratio) {
++    step = uint32_t(32768.f * (ratio < .03125f ? .03125f : ratio > 32 ? 32 : ratio));
++  }
++  int32_t next() {
++    if (!clip) return 0;
++    const uint32_t i = phase >> 16;
++    const int32_t f = phase & 65535;
++    const int32_t a = clip->data[i];
++    const int32_t b = i+1 < clip->frames ? clip->data[i+1] : clip->loop ? clip->data[0] : 0;
++    phase += step;
++    if ((phase >> 16) >= clip->frames) {
++      if (clip->loop) phase -= clip->frames << 16;
++      else clip = nullptr;
++    }
++    return (a*(65536-f) + b*f) / 65536;
++  }
++};
++
++inline bool sampled(Mode m) { return m == Harp || m >= Frogs; }
++
++struct Sound {
++  Reader lead, layer;
++  float blend = 0, mix = 0;
++  float home = 1, unison = 1;  // the layer's own pitch, and the lead's
++  const Clip *first = nullptr, *second = nullptr;
++  bool repeat = false;
++  bool active() const { return lead.clip || layer.clip; }
++  void stop() { lead.clip = layer.clip = nullptr; repeat = false; }
++  // Move the second layer to another interval. 0 returns it to its own pitch.
++  void partner(float interval, float amount) {
++    layer.tune(interval > 0 ? unison*interval : home);
++    blend = amount;
++  }
++  void note(Mode mode, float hz) {
++    stop();
++    blend = 0;
++    if (mode == Frogs || mode == Woods) {
++      static const Clip *const frogs[] = {&frogD,&frogF,&frogA,&frogB,&frogD2};
++      static const Clip *const flutes[] = {&fluteD,&fluteF,&fluteA,&fluteB,&fluteD2};
++      static constexpr float roots[] = {293.665f,349.228f,440.f,493.883f,587.33f};
++      unsigned i = 0;
++      while (i < 4 && hz*hz > roots[i]*roots[i+1]) ++i;
++      const float ratio = hz / roots[i];
++      if (mode == Frogs) {
++        lead.start(*frogs[i],ratio);
++        second = frogs[i]; unison = ratio;
++        layer.start(*second,home = ratio*.66742f);
++        blend = .32f;
++      } else {
++        lead.start(*flutes[i],ratio);
++        second = flutes[i]; unison = ratio;
++        layer.start(*second,home = ratio*1.004f);
++        blend = .15f;
++      }
++    } else if (mode == Temple) {
++      lead.start(temple,hz/146.832f);
++      second = &bow;
++      layer.start(bow,home = unison = hz/146.832f);
++      blend = .23f;
++    } else if (mode == Cat) {
++      second = hz < 392.f ? &cat : &kitten;
++      home = unison = hz / (hz < 392.f ? 261.626f : 523.251f);
++      lead.start(*second,unison);
++      layer.start(*second,home);
++    } else if (mode == Harp) {
++      lead.start(fairy,hz/293.665f);
++      second = &fairy;
++      unison = hz/293.665f;
++      layer.start(fairy,home = unison*2.f);
++      blend = .18f;
++    } else if (mode == Chiptune) {
++      lead.start(robot,hz/220.f);
++    }
++    first = lead.clip;
++    mix = blend;
++  }
++  bool pad(Mode m, bool right, uint8_t pos) {
++    const Clip *clip = nullptr;
++    switch (m) {
++      case Harp: clip = right ? &chime : &sparkle; break;
++      case Chiptune: clip = right ? &coin : &blast; break;
++      case Frogs: clip = right ? &cricket : &croak; break;
++      case Woods: clip = right ? &bird : &wood; break;
++      case Temple: clip = right ? &gong : &bell; break;
++      case Cat: clip = right ? &hiss : &purr; break;
++      default: return false;
++    }
++    stop();
++    blend = mix = 0;
++    lead.start(*clip,Pad::rate(right ? Pad::chirp_position(pos) : pos)/32768.f);
++    return true;
++  }
++  int16_t next() {
++    if (repeat) {
++      if (!lead.clip) { lead.clip = first; lead.phase = 0; }
++      if (!layer.clip) { layer.clip = second; layer.phase = 0; }
++    }
++    const int32_t a = lead.next(), b = layer.next();
++    mix += (blend - mix) * .003f;
++    return int16_t(a + (b-a)*mix);
++  }
++};
++}
+diff --git a/brains2/apps/duo/ensemble_audio.h b/brains2/apps/duo/ensemble_audio.h
+new file mode 100644
+index 0000000..68eec19
+--- /dev/null
++++ b/brains2/apps/duo/ensemble_audio.h
+@@ -0,0 +1,39 @@
++#pragma once
++#include "ensemble.h"
++#include "voice_controls.h"
++
++class BankStream : public AudioStream {
++public:
++  Ensemble::Sound sound;
++  BankStream() : AudioStream(0, nullptr) {}
++  void update() override {
++    if (!sound.active()) return;
++    auto *block = allocate();
++    if (!block) return;
++    for (auto &sample : block->data) sample = sound.next();
++    transmit(block);
++    release(block);
++  }
++};
++// Sits between the voice mixer and the filter. The original voices pass straight through.
++class ColourStream : public AudioStream {
++  audio_block_t *inputs[1];
++public:
++  Controls::Colour colour;
++  bool enabled = false;
++  ColourStream() : AudioStream(1, inputs) {}
++  void update() override {
++    auto *block = enabled ? receiveWritable() : receiveReadOnly();
++    if (!block) {
++      if (enabled) for (int i = 0; i < AUDIO_BLOCK_SAMPLES; ++i) colour.next(0);
++      return;
++    }
++    if (enabled) for (auto &v : block->data) {
++      const float y = 32768.f * colour.next(v / 32768.f);
++      v = int16_t(y > 32767.f ? 32767.f : y < -32767.f ? -32767.f : y);
++    }
++    transmit(block);
++    release(block);
++  }
++};
++static BankStream melody_bank, audition_bank, left_pad, right_pad;
+diff --git a/brains2/apps/duo/globals.h b/brains2/apps/duo/globals.h
+index a85fc5b..b381692 100644
+--- a/brains2/apps/duo/globals.h
++++ b/brains2/apps/duo/globals.h
+@@ -6,8 +6,11 @@ const uint8_t FIRMWARE_VERSION[] = {1, 2, 0};
+ int MIDI_CHANNEL = 1;
+ 
+ // Musical settings
+-const uint8_t SCALE[] = {49, 51, 54, 56, 58, 61, 63, 66, 68, 70};
+-const uint8_t SCALE_OFFSET_FROM_C3[]{1, 3, 6, 8, 10, 13, 15, 18, 20, 22};
++#include "instrument_selector.h"
++Instruments::Selector selector;
++PlayModes::Mode voice = PlayModes::Factory;
++PlayModes::Mode play_mode = PlayModes::Factory;
++const uint8_t *SCALE = PlayModes::notes[play_mode];
+ 
+ #define HIGH_SAMPLE_RATE 44100.0f
+ #define LOW_SAMPLE_RATE 2489.0f
+diff --git a/brains2/apps/duo/instrument_selector.h b/brains2/apps/duo/instrument_selector.h
+new file mode 100644
+index 0000000..269e62b
+--- /dev/null
++++ b/brains2/apps/duo/instrument_selector.h
+@@ -0,0 +1,75 @@
++#pragma once
++#include "play_modes.h"
++
++namespace Instruments {
++using PlayModes::Mode;
++constexpr Mode slots[] = {PlayModes::Factory, PlayModes::Ocarina,
++                          PlayModes::Harp, PlayModes::Chiptune,
++                          PlayModes::Frogs, PlayModes::Woods,
++                          PlayModes::Temple, PlayModes::Cat};
++constexpr unsigned count = sizeof(slots) / sizeof(slots[0]);
++constexpr uint32_t tag = 0x44554f00;
++inline unsigned slot(Mode voice) {
++  for (unsigned i = 0; i < count; ++i)
++    if (slots[i] == voice) return i;
++  return 0;
++}
++inline Mode restore(uint32_t value) {
++  return value - tag < count ? slots[value - tag] : slots[0];
++}
++
++class Selector {
++  unsigned held = 0;
++  uint32_t since = 0;
++  int before = 0;
++  bool consumed = false, applied = false;
++  void single(int &pitch) {
++    pitch += held == 1 ? -1 : 1;
++    if (pitch > 12) pitch = 24;
++    if (pitch < -12) pitch = -24;
++    applied = true;
++  }
++public:
++  bool open = false;
++  void tick(uint32_t now, int &pitch) {
++    if (open) {
++      if (now - since >= 10000) open = false;
++    } else if (!consumed && held == 3 && now - since >= 2000) {
++      consumed = open = true;
++      since = now;
++    } else if (held && held != 3 && !consumed && !applied && now - since >= 150) {
++      single(pitch);
++    }
++  }
++  void button(bool up, bool down, uint32_t now, int &pitch) {
++    unsigned bit = up ? 2 : 1;
++    if (down) {
++      if (held & bit) return;
++      if (!held) {
++        consumed = open;
++        applied = false;
++        before = pitch;
++      } else if (applied) {
++        pitch = before;
++      }
++      held |= bit;
++      if (!open) since = now;
++    } else if (held & bit) {
++      tick(now, pitch);
++      if (held == 3) consumed = true;
++      if (!consumed) {
++        if (!applied) single(pitch);
++        if (pitch > 12) pitch = 12;
++        if (pitch < -12) pitch = -12;
++      }
++      held &= ~bit;
++    }
++  }
++  bool choose(unsigned step, Mode &voice) {
++    if (!open || step >= count) return false;
++    voice = slots[step];
++    open = false;
++    return true;
++  }
++};
++}
+diff --git a/brains2/apps/duo/main.cpp b/brains2/apps/duo/main.cpp
+index 0e4d95d..7e0193b 100644
+--- a/brains2/apps/duo/main.cpp
++++ b/brains2/apps/duo/main.cpp
+@@ -1,4 +1,5 @@
+ #include "Arduino.h"
++#include "fsl_clock.h"
+ 
+ #include "syscall_stubs.h"
+ #include "lib/board_init.h"
+@@ -88,15 +89,24 @@ void note_on(uint8_t midi_note, uint8_t velocity, bool enabled) {
+ 
+     dc1.amplitude(velocity / 127.); // DC amplitude controls filter env amount.
+     osc_pulse_midi_note = midi_note;
+-    osc_pulse_target_frequency = (int)midi_note_to_frequency(midi_note);
++    osc_pulse_target_frequency = midi_note_to_frequency(midi_note);
++    melody_bank.sound.note(voice, osc_pulse_target_frequency);
++    if (Controls::uses(voice)) tune_partner(voice_setting());
++    if (voice == PlayModes::Ocarina || voice == PlayModes::Woods) {
++      breath_start = millis();
++      breath.trigger();
++    } else {
++      osc_pulse_target_frequency = (int)osc_pulse_target_frequency;
++    }
+     // Detune OSC2
+-    osc_saw.frequency(detune(osc_pulse_midi_note, detune_amount));
++    if (!PlayModes::uses_harmonic_pair(voice)) {
++      osc_saw.frequency(detune(osc_pulse_midi_note, detune_amount));
++    }
+ 
+     AudioInterrupts();
+ 
+     MIDI::sendNoteOn(midi_note, velocity, MIDI_CHANNEL);
+-    envelope1.noteOn();
+-    envelope2.noteOn();
++    voice_on();
+   } else {
+     leds(sequencer.cur_step_index() % Sequencer::NUM_STEPS) = LED_WHITE;
+   }
+@@ -105,8 +115,7 @@ void note_on(uint8_t midi_note, uint8_t velocity, bool enabled) {
+ void note_off() {
+   if (note_is_playing) {
+     MIDI::sendNoteOff(note_is_playing, 0, MIDI_CHANNEL);
+-    envelope1.noteOff();
+-    envelope2.noteOff();
++    voice_off();
+     note_is_playing = 0;
+   }
+ }
+@@ -157,7 +166,14 @@ static void power_off() {
+ 
+ bool is_power_on() { return power_flag; }
+ 
++static void set_keyboard(PlayModes::Mode layout) {
++  play_mode = layout;
++  SCALE = PlayModes::notes[layout];
++}
++
+ static void process_key(const char k, const char state) {
++  // Release the original pitch even when a selector change happens mid-note.
++  static uint8_t held_pitch[PlayModes::keys] = {};
+   switch (state) { // Report active key state : IDLE,
+                    // PRESSED, HOLD, or RELEASED
+     case PRESSED:
+@@ -165,11 +181,29 @@ static void process_key(const char k, const char state) {
+         if (in_setup) {
+           midi_set_channel((k - KEYB_0) + 1);
+         } else {
+-          keyboard_set_note(SCALE[k - KEYB_0]);
++          held_pitch[k - KEYB_0] = SCALE[k - KEYB_0];
++          keyboard_set_note(held_pitch[k - KEYB_0]);
+         }
+       } else if (k <= STEP_8 && k >= STEP_1) {
+         const uint8_t step = k - STEP_1;
+-        if (!sequencer.toggle_step(step)) {
++        if (selector.open) {
++          if (selector.choose(step, voice)) {
++            // Live changes only affect future key presses, never rewrite the loop.
++            set_keyboard(voice);
++            switch_voice();
++            SNVS->LPGPR[3] = Instruments::tag + step;
++          }
++          break;
++        }
++        if (in_setup && PlayModes::startup_step(step) != PlayModes::Factory) {
++          const auto next = PlayModes::startup_step(step);
++          for (uint8_t i = 0; i < Sequencer::NUM_STEPS; ++i) {
++            sequencer.set_step_note(i, PlayModes::remap(
++                sequencer.get_step_note(i), play_mode, next));
++          }
++          voice = Instruments::slots[Instruments::slot(next)];
++          set_keyboard(next);
++        } else if (!sequencer.toggle_step(step)) {
+           leds(step) = CRGB::Black;
+         }
+       } else if (k == BTN_SEQ2) {
+@@ -177,16 +211,8 @@ static void process_key(const char k, const char state) {
+           sequencer.advance();
+         }
+         double_speed = true;
+-      } else if (k == BTN_DOWN) {
+-        transpose--;
+-        if (transpose < -12) {
+-          transpose = -24;
+-        }
+-      } else if (k == BTN_UP) {
+-        transpose++;
+-        if (transpose > 12) {
+-          transpose = 24;
+-        }
++      } else if (k == BTN_DOWN || k == BTN_UP) {
++        selector.button(k == BTN_UP, true, millis(), transpose);
+       } else if (k == BTN_SEQ1) {
+         if (sequencer.is_running()) {
+           random_flag = true;
+@@ -219,23 +245,13 @@ static void process_key(const char k, const char state) {
+       break;
+     case RELEASED:
+       if (k <= KEYB_9 && k >= KEYB_0) {
+-        keyboard_unset_note(SCALE[k - KEYB_0]);
++        auto &pitch = held_pitch[k - KEYB_0];
++        if (pitch) keyboard_unset_note(pitch);
++        pitch = 0;
+       } else if (k == BTN_SEQ2) {
+         double_speed = false;
+-      } else if (k == BTN_DOWN) {
+-        if (transpose < -12) {
+-          transpose = -12;
+-        }
+-        if (transpose > 12) {
+-          transpose = 12;
+-        }
+-      } else if (k == BTN_UP) {
+-        if (transpose < -12) {
+-          transpose = -12;
+-        }
+-        if (transpose > 12) {
+-          transpose = 12;
+-        }
++      } else if (k == BTN_DOWN || k == BTN_UP) {
++        selector.button(k == BTN_UP, false, millis(), transpose);
+       } else if (k == BTN_SEQ1) {
+         random_flag = false;
+       } else if (k == SEQ_START) {
+@@ -247,9 +263,7 @@ static void process_key(const char k, const char state) {
+       }
+       break;
+     case IDLE:
+-      if (k <= KEYB_9 && k >= KEYB_0) {
+-        keyboard_unset_note(k - KEYB_0);
+-      }
++      // RELEASED already handled this key.
+       break;
+   }
+ }
+@@ -314,15 +328,18 @@ static void main_loop(){
+       if (millis() - frame_time > frame_interval) {
+         frame_time = millis();
+         led_update();
++        if (selector.open) show_selector();
+         midi_send_cc();
+         FastLED.show();
+       } else {
+         DatoUSB::background_update();
+         MIDI::read(MIDI_CHANNEL);
++        selector.tick(millis(), transpose);
++        update_preview();
+         pitch_update(); // ~30us
+         synth_update(); // ~ 100us
+         Drums::update(); // ~ 700us
+-        sequencer_update();
++        sequencer_update(PlayModes::gate_ms(voice, synth.gateLength));
+         headphone_jack_check();
+         pots_read();
+         keys_scan(); // 14 or 175us (depending on debounce)
+@@ -351,6 +368,12 @@ static void main_init(AudioAmplifier& headphone_preamp, AudioAmplifier& speaker_
+   const uint64_t previous_frame_time = millis();
+   // The order sequencer_init, button_matrix_init, led_init and midi_init is
+   // important Hold a button of the keyboard at startup to select MIDI channel
++  // The DUO power button enters standby and then requests a system reset.
++  // Retention is limited to the lifetime of the SNVS supply.
++  CLOCK_EnableClock(kCLOCK_SnvsHp);
++  CLOCK_EnableClock(kCLOCK_SnvsLp);
++  voice = Instruments::restore(SNVS->LPGPR[3]);
++  set_keyboard(voice);
+   sequencer_init();
+   button_matrix_init();
+   while(millis() - previous_frame_time < 100) {
+diff --git a/brains2/apps/duo/ocarina_tone.h b/brains2/apps/duo/ocarina_tone.h
+new file mode 100644
+index 0000000..8ee7678
+--- /dev/null
++++ b/brains2/apps/duo/ocarina_tone.h
+@@ -0,0 +1,28 @@
++#pragma once
++#include <stdint.h>
++#include <math.h>
++
++namespace OcarinaTone {
++// Keep recorded notes and MIDI independent of the acoustic register.
++inline float pitch(float hz, uint32_t age, float bend = 1.f, float wobble = 0.004f) {
++  const float rise = age < 55 ? 1.f - age / 55.f : 0.f;
++  const float depth = age < 60 ? 0.f : age < 200 ? (age - 60) / 140.f : 1.f;
++  const float vibrato = sinf((age % 5000) * (6.2831853f * 5.2f / 1000.f));
++  float target = 2.f * hz * (1.f - 0.009f * rise * rise + wobble * depth * vibrato) * bend;
++  return target > 20000.f ? 20000.f : target;
++}
++
++struct Air {
++  uint32_t seed = 1234567;
++  float slow = 0, fast = 0, puff = 0;
++  void trigger() { puff = 1.f; }
++  int16_t sample(float air) {
++    seed = seed * 1664525u + 1013904223u;
++    float white = int(seed >> 16) - 32768;
++    fast += 0.34f * (white - fast);
++    slow += 0.11f * (white - slow);
++    puff = puff > 0.0001f ? puff * 0.99953f : 0.f;
++    return int16_t((fast - slow) * (0.016f + 0.095f * puff) * air);
++  }
++};
++}
+diff --git a/brains2/apps/duo/pad_audio.h b/brains2/apps/duo/pad_audio.h
+new file mode 100644
+index 0000000..fedca59
+--- /dev/null
++++ b/brains2/apps/duo/pad_audio.h
+@@ -0,0 +1,39 @@
++#pragma once
++#include "pad_player.h"
++namespace Pad {
++template<unsigned Frames, unsigned SampleRate>
++class Player : public AudioStream {
++  static_assert(Frames < 65535 && SampleRate <= 32000, "Q16 range");
++  const int16_t *pcm;
++  Cursor cursor;
++public:
++  explicit Player(const int16_t *data) : AudioStream(0, nullptr), pcm(data) {}
++  void start(uint8_t position) { cursor.start(position, SampleRate); }
++  void stop() { cursor.step = 0; }
++  void update() override {
++    if (!cursor.step) return;
++    auto *block = allocate();
++    if (!block) return;
++    for (auto &sample : block->data)
++      sample = cursor.next(pcm, Frames);
++    transmit(block);
++    release(block);
++  }
++};
++}
++
++#if __has_include("boom_pcm.inc")
++#define DUO_BOOM_PCM 1
++static const int16_t boom_pcm[] = {
++#include "boom_pcm.inc"
++};
++static Pad::Player<sizeof(boom_pcm)/2, 22050> explosion(boom_pcm);
++#endif
++static AudioMixer4 kick_mix;
++#if __has_include("chirp_pcm.inc")
++#define DUO_CHIRP_PCM 1
++static const int16_t chirp_pcm[] = {
++#include "chirp_pcm.inc"
++};
++static Pad::Player<sizeof(chirp_pcm)/2, 32000> chirp(chirp_pcm);
++#endif
+diff --git a/brains2/apps/duo/pad_player.h b/brains2/apps/duo/pad_player.h
+new file mode 100644
+index 0000000..1610c8d
+--- /dev/null
++++ b/brains2/apps/duo/pad_player.h
+@@ -0,0 +1,33 @@
++#pragma once
++#include <stdint.h>
++
++namespace Pad {
++// Q16 source frames per output frame at 22.05 -> 44.1 kHz.
++// The five pad positions give -12, -5, 0, +7, +12 semitones.
++inline uint32_t rate(uint8_t position) {
++  return position < 16 ? 16384 : position < 48 ? 24548 :
++         position < 80 ? 32768 : position < 112 ? 49097 : 65536;
++}
++
++// On the tested board the hat sensor runs in the opposite direction to the kick.
++inline uint8_t chirp_position(uint8_t sensor) {
++  return 127 - sensor;
++}
++
++struct Cursor {
++  uint32_t phase = 0, step = 0;
++  void start(uint8_t position, uint32_t sample_rate = 22050) {
++    phase = 0;
++    step = (rate(position) * sample_rate + 11025u) / 22050u;
++  }
++  int16_t next(const int16_t *pcm, uint32_t frames) {
++    if (!step) return 0;
++    const uint32_t index = phase >> 16;
++    if (index >= frames) { step = 0; return 0; }
++    const int32_t a = pcm[index], b = index + 1 < frames ? pcm[index + 1] : 0;
++    const int32_t frac = phase & 65535;
++    phase += step;
++    return (a * (65536 - frac) + b * frac) / 65536;
++  }
++};
++}
+diff --git a/brains2/apps/duo/play_modes.h b/brains2/apps/duo/play_modes.h
+new file mode 100644
+index 0000000..81e1b76
+--- /dev/null
++++ b/brains2/apps/duo/play_modes.h
+@@ -0,0 +1,47 @@
++#pragma once
++#include <stdint.h>
++
++namespace PlayModes {
++enum Mode : uint8_t { Factory, Ocarina, Dorian, WholeTone, Harp, Chiptune, Frogs, Woods, Temple, Cat, Count };
++constexpr uint8_t keys = 10;
++constexpr uint8_t notes[Count][keys] = {
++    {49, 51, 54, 56, 58, 61, 63, 66, 68, 70},
++    // A, C-down, C-right, C-left, C-up, then extend upward in D Dorian.
++    {62, 65, 69, 71, 74, 76, 77, 79, 81, 83},
++    {50, 52, 53, 55, 57, 59, 60, 62, 64, 65},
++    {48, 50, 52, 54, 56, 58, 60, 62, 64, 66},
++    {62, 65, 69, 71, 74, 76, 77, 79, 81, 83}, // Harp shares Ocarina fingering
++    {57, 59, 60, 62, 64, 65, 67, 69, 71, 72},
++    {62, 65, 69, 71, 74, 76, 77, 79, 81, 83},
++    {62, 65, 69, 71, 74, 76, 77, 79, 81, 83},
++    {50, 52, 53, 55, 57, 59, 60, 62, 64, 65},
++    {48, 50, 52, 55, 57, 60, 62, 64, 67, 69}
++};
++
++// Length is a 10-bit pot. Give the choir and meow time to develop.
++inline uint32_t gate_ms(Mode mode, int knob) {
++    const int x = knob < 0 ? 0 : knob > 1023 ? 1023 : knob;
++    if (mode == Temple || mode == Cat) return 20 + 360 * x / 1023;
++    if (mode != Ocarina) return 10 + 190 * x / 1023;
++    // 10 ms for staccato, 155 ms at noon, 260 ms fully clockwise.
++    return x <= 512 ? 10 + (145 * x + 256) / 512
++                    : 155 + (105 * (x - 512) + 255) / 511;
++}
++
++inline bool uses_harmonic_pair(Mode mode) {
++    return mode == Ocarina || mode == Harp || mode == Chiptune;
++}
++
++inline Mode startup_step(uint8_t zero_based_step) {
++    return zero_based_step < 5 ? static_cast<Mode>(zero_based_step + 1) : Factory;
++}
++
++// Keep each step on its original physical key when changing startup tuning.
++// External MIDI notes outside the layout retain their original pitch.
++inline uint8_t remap(uint8_t note, Mode from, Mode to) {
++    for (uint8_t i = 0; i < keys; ++i) {
++        if (notes[from][i] == note) return notes[to][i];
++    }
++    return note;
++}
++}
+diff --git a/brains2/apps/duo/voice_controls.h b/brains2/apps/duo/voice_controls.h
+new file mode 100644
+index 0000000..2d1ebec
+--- /dev/null
++++ b/brains2/apps/duo/voice_controls.h
+@@ -0,0 +1,202 @@
++#pragma once
++#include <math.h>
++#include <stdint.h>
++#include "play_modes.h"
++
++// What the five sound sliders do on the seven new voices. The original synth
++// voices never come through here. With every slider in the middle, each voice
++// keeps its home sound. Moving left or right takes it somewhere different.
++namespace Controls {
++using namespace PlayModes;
++
++inline bool uses(Mode m) { return m == Ocarina || m >= Harp; }
++inline float limit(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
++// 0 to 1 on one side of the middle, with a wide middle, because
++// nobody lines a slider up exactly.
++inline float right(int pot) { return limit((pot - 584) / 430.f, 0.f, 1.f); }
++inline float left(int pot) { return limit((440 - pot) / 430.f, 0.f, 1.f); }
++inline float between(float a, float b, float x) { return a * powf(b / a, x); }
++
++struct Knobs { int wave, freq, res, detune, release; bool accent; };
++
++// Ocarina's Detune works like the stick on a certain five-button ocarina: up to two
++// semitones either way. This slider doesn't spring back, so the middle has a wide
++// in-tune zone, and there's a small flat spot at each semitone.
++inline float bend_semitones(int pot) {
++  const float up = right(pot), x = up > 0.f ? up : left(pot);
++  const float steps = x < .42f ? x / .42f : x < .58f ? 1.f : 1.f + (x - .58f) / .42f;
++  return up > 0.f ? steps : -steps;
++}
++
++struct Setting {
++  // Wave
++  float flutter, flutter_hz, drive, breath;
++  // Freq and Res. Octaves is how far the filter envelope opens.
++  float cutoff, octaves, q, presence, trim;
++  int sweep_ms;
++  float sustain, decay_ms;
++  // Detune
++  float interval, blend;  // interval 0 keeps the voice's own second layer
++  float bend, vibrato;    // Ocarina only: a pitch ratio, and how far vibrato swings
++  // Release
++  float release_ms;
++  bool repeat;
++};
++
++constexpr float velocity = 100.f / 127.f;
++
++inline float home_blend(Mode m) {
++  return m == Harp ? .18f : m == Frogs ? .32f : m == Woods ? .16f : m == Temple ? .24f :
++         m == Chiptune ? .4f : 0.f;
++}
++
++// hz is the pitch you hear.
++inline Setting solve(Mode m, const Knobs &k, float hz) {
++  Setting s;
++  const bool tone = m == Ocarina || m == Chiptune;
++
++  // Wave: flutter on the left, growl on the right. Winds also get more breath.
++  // Arcade keeps its own pulse width and robot on this slider.
++  // Growl comes on late. Breath comes on early.
++  const float air = right(k.wave), push = m == Chiptune ? 0.f : powf(air, 1.3f);
++  s.flutter = tone ? 0.f : powf(left(k.wave), 1.2f);
++  // On the Ocarina, the left side is vibrato, the other half of that stick.
++  s.vibrato = m == Ocarina ? .004f + .026f * powf(left(k.wave), 1.2f) : 0.f;
++  s.flutter_hz = m == Ocarina ? 7.f : m == Harp ? 9.f : m == Frogs ? 17.f : m == Woods ? 21.f :
++                 m == Temple ? 3.2f : 24.f;
++  s.drive = push;
++  s.breath = (m == Ocarina ? 1.05f : .8f) * (1.f + 5.f * air);
++
++  // Freq follows the note, so it does the same job on low and high keys.
++  const float middle = m == Ocarina ? 3170.f : m == Chiptune ? 2540.f : 9900.f;
++  const float dark = left(k.freq), bright = right(k.freq);
++  const float closed = hz * (tone || m == Harp ? 1.1f : 1.3f);
++  float cut = dark > 0.f ? between(middle, closed < middle ? closed : middle, dark)
++                         : between(middle, 10000.f, bright);
++  s.presence = bright;
++  s.octaves = 4.f - 2.f * dark;
++
++  // Res: plucked on the left, a singing sweep on the right.
++  const float pluck = powf(left(k.res), 1.2f), sing = powf(right(k.res), 1.3f);
++  const float home_q = tone ? 1.95f : 1.2f;
++  s.q = pluck > 0.f ? home_q + (.7f - home_q) * pluck : home_q + (4.2f - home_q) * sing;
++  if (k.accent) s.q = fmaxf(s.q, tone ? 4.f : 1.94f);
++  const float peak = 2.2f * hz;
++  if (cut > peak) cut = between(cut, peak, sing);
++  s.cutoff = cut;
++  s.trim = 1.f / (1.f + .22f * (s.q > home_q ? s.q - home_q : 0.f));
++  s.sweep_ms = 15 + int(200.f * sing);
++  const float home_sustain = m == Ocarina ? .9f : 1.f;
++  // Croaks and meows swell slowly, so a hard pluck would swallow them.
++  const float shortest = m == Frogs || m == Cat ? .3f : .1f;
++  s.sustain = home_sustain + (shortest - home_sustain) * pluck;
++  s.decay_ms = pluck > 0.f ? between(700.f, 170.f, pluck) : 95.f;
++
++  // Detune: a partner an octave down on the left, a shimmering twin on the right.
++  // Only octaves and twins, so the scale you play is always the scale you hear.
++  const float home = home_blend(m), low = left(k.detune), high = right(k.detune);
++  s.interval = 0.f;
++  s.blend = home;
++  s.bend = m == Ocarina ? powf(2.f, bend_semitones(k.detune) / 12.f) : 1.f;
++  if (m == Ocarina) {
++    // One pure note. Detune bends it instead.
++  } else if (low >= .3f) {
++    s.interval = .5f;
++    s.blend = (m == Temple ? .5f : .34f) * powf((low - .3f) / .7f, 1.3f);
++  } else if (low > 0.f) {
++    s.blend = home * (1.f - low / .3f);
++  } else if (high > 0.f && (m == Harp || m == Frogs)) {
++    // These already have a second player with its own part. Bring it forward.
++    s.blend = home + .3f * high;
++  } else if (high > 0.f) {
++    const bool twin = m == Woods || m == Temple;  // home is already a twin
++    const float top = m == Temple ? .8f : .5f;
++    if (!twin && high < .1f) s.blend = home * (1.f - high / .1f);
++    else {
++      s.interval = 1.003f + .01f * high * high;
++      s.blend = twin ? home + (top - home) * high : top * sqrtf((high - .1f) / .9f);
++    }
++  }
++
++  // Release: a dry stop on the left, a long echoing tail on the right.
++  const float home_ms = m == Harp ? 282.f : m == Temple ? 377.f : m == Cat ? 267.f :
++                        m == Ocarina ? 138.f : 157.f;
++  const float dry = left(k.release), ring = right(k.release);
++  s.release_ms = dry > 0.f ? between(home_ms, 14.f, dry) : between(home_ms, 3200.f, ring);
++  // Croaks and meows are short recordings. Let them call again in a long tail.
++  s.repeat = (m == Frogs || m == Cat) && ring > .12f;
++  return s;
++}
++
++// The filter's own setting, given that its envelope will push it up.
++inline float filter_base(const Setting &s) { return s.cutoff / powf(2.f, s.octaves * velocity); }
++
++// Loudness envelope, flutter and growl. Runs on the mixed voice before the filter.
++struct Colour {
++  enum Stage : uint8_t { Silent, Attack, Decay, Release };
++  volatile Stage stage = Silent;
++  float level = 0, phase = 0, low = 0;
++  float attack_step = .01f, decay_rate = .001f, release_rate = .001f, sustain = 1;
++  float flutter = 0, flutter_step = 0, drive = 0, presence = 0, trim = 1, reference = .37f, tame = 1, depth = 2.5f, split = .2f;
++  // Targets, reached over a few milliseconds so moving a slider doesn't click.
++  float flutter_to = 0, drive_to = 0, presence_to = 0, trim_to = 1;
++
++  void on() { stage = Attack; }
++  void off() { if (stage != Silent) stage = Release; }
++  bool silent() const { return stage == Silent; }
++
++  void set(Mode m, const Setting &s, float hz, float rate) {
++    const float attack_ms = m == Ocarina ? 26 : m == Woods ? 18 : m == Temple ? 85 : m == Cat ? 8 : 2;
++    attack_step = 1000.f / (attack_ms * rate);
++    decay_rate = 3000.f / (s.decay_ms * rate);
++    release_rate = 4000.f / (s.release_ms * rate);
++    sustain = s.sustain;
++    flutter_step = 6.2831853f * s.flutter_hz / rate;
++    flutter_to = s.flutter;
++    drive_to = s.drive;
++    presence_to = s.presence;
++    trim_to = s.trim;
++    reference = m == Ocarina ? .2f : .37f;
++    // The Ocarina is already a full, steady tone. Recordings gain more level here.
++    tame = m == Ocarina ? 0.f : 1.f;
++    depth = m == Ocarina ? 1.5f : 2.5f;
++    split = limit(6.2831853f * 2.2f * hz / rate, .01f, .9f);
++  }
++
++  float next(float x) {
++    switch (stage) {
++      case Silent: return 0;
++      case Attack:
++        level += attack_step;
++        if (level >= 1.f) { level = 1.f; stage = Decay; }
++        break;
++      case Decay: level += (sustain - level) * decay_rate; break;
++      case Release:
++        level -= level * release_rate;
++        if (level < .001f) { level = 0; stage = Silent; return 0; }
++        break;
++    }
++    constexpr float glide = .003f;
++    flutter += (flutter_to - flutter) * glide;
++    drive += (drive_to - drive) * glide;
++    presence += (presence_to - presence) * glide;
++    trim += (trim_to - trim) * glide;
++
++    if (drive > .001f) {
++      // Folding a wave back on itself adds overtones. Too much of it cancels the note
++      // itself and leaves a fifth, so keep some of the clean sound and fold gently.
++      const float fold = reference * sinf((1.f + depth * drive) * x / reference) / (1.f + 1.2f * tame * drive);
++      const float amount = drive < .25f ? drive * 2.4f : .6f;
++      x += (fold - x) * amount;
++    }
++    low += (x - low) * split;
++    x = (x + 3.f * presence * (x - low)) / (1.f + (.4f + tame) * presence);
++    if (flutter > .001f) {
++      phase += flutter_step;
++      if (phase > 6.2831853f) phase -= 6.2831853f;
++      x *= 1.f - flutter * .46f * (1.f - cosf(phase));
++    }
++    return x * trim * level;
++  }
++};
++}
+diff --git a/shared/duo/Sequencer.h b/shared/duo/Sequencer.h
+index e180cc3..e53b00e 100644
+--- a/shared/duo/Sequencer.h
++++ b/shared/duo/Sequencer.h
+@@ -10,7 +10,7 @@
+ uint32_t last_sequencer_update;
+ bool double_speed = false;
+ 
+-void sequencer_update() {
++void sequencer_update(uint32_t gate_ms = map(synth.gateLength, 0, 1023, 10, 200)) {
+   unsigned speed_mod = (unsigned)Sequencer::NormalSpeed;
+ 
+   if (!tempo_handler.is_clock_source_internal()) {
+@@ -27,7 +27,7 @@ void sequencer_update() {
+ 
+   sequencer.speed_mod = (Sequencer::SpeedModifier)speed_mod;
+ 
+-  sequencer.set_gate_length(map(synth.gateLength, 0, 1023, 10, 200) * 1000);
++  sequencer.set_gate_length(gate_ms * 1000u);
+   tempo_handler.update(synth.speed);
+ 
+   const uint32_t cur_micros = micros();
+diff --git a/shared/duo/test/CMakeLists.txt b/shared/duo/test/CMakeLists.txt
+index 0633ead..1fe7c38 100644
+--- a/shared/duo/test/CMakeLists.txt
++++ b/shared/duo/test/CMakeLists.txt
+@@ -34,3 +34,19 @@ SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Os -Wall -Wpedantic -Werror -std=c++11
+ add_definitions(
+   -DUNITY_INCLUDE_CONFIG_H
+ )
++
++add_executable(play_modes_test firmware/play_modes_test.cpp)
++add_test(NAME play_modes_test COMMAND play_modes_test)
++
++add_executable(instrument_selector_test firmware/instrument_selector_test.cpp)
++add_test(NAME instrument_selector_test COMMAND instrument_selector_test)
++
++add_executable(boom_test firmware/boom_test.cpp)
++add_test(NAME boom_test COMMAND boom_test)
++
++if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../../brains2/apps/duo/voice_bank.inc")
++  add_executable(ensemble_test firmware/ensemble_test.cpp)
++  add_test(NAME ensemble_test COMMAND ensemble_test)
++  add_executable(voice_controls_test firmware/voice_controls_test.cpp)
++  add_test(NAME voice_controls_test COMMAND voice_controls_test)
++endif()
+diff --git a/shared/duo/test/firmware/boom_test.cpp b/shared/duo/test/firmware/boom_test.cpp
+new file mode 100644
+index 0000000..08e20e7
+--- /dev/null
++++ b/shared/duo/test/firmware/boom_test.cpp
+@@ -0,0 +1,35 @@
++#include "../../../../brains2/apps/duo/pad_player.h"
++#include <cstdio>
++#define CHECK(x) do { if (!(x)) { std::printf("line %d: %s\n", __LINE__, #x); return 1; } } while (0)
++int main() {
++  const int16_t pcm[] = {-32768, 0, 32767, 0};
++  const uint8_t pads[] = {0,31,63,95,127};
++  uint32_t previous = 0;
++  Pad::Cursor cursor;
++  for (auto pad : pads) {
++    cursor.start(pad);
++    CHECK(cursor.step > previous);
++    previous = cursor.step;
++    CHECK(cursor.next(pcm,4) == -32768);
++    cursor.start(pad);
++    CHECK(cursor.next(pcm,4) == -32768);
++    for (int i=0; i<17; ++i) cursor.next(pcm,4);
++    CHECK(!cursor.step && cursor.next(pcm,4) == 0);
++  }
++  cursor.start(63);
++  CHECK(cursor.next(pcm,4) == -32768);
++  CHECK(cursor.next(pcm,4) == -16384);
++  CHECK(cursor.next(pcm,4) == 0);
++  CHECK(Pad::rate(0) == 16384 && Pad::rate(127) == 65536);
++  Pad::Cursor chirp;
++  const uint8_t hat_left_to_right[] = {127,95,64,31,0};
++  for (unsigned i = 0; i < 5; ++i) {
++    CHECK(Pad::rate(Pad::chirp_position(hat_left_to_right[i])) == Pad::rate(pads[i]));
++  }
++  chirp.start(Pad::chirp_position(64), 32000);
++  CHECK(chirp.step == 47554);
++  CHECK(chirp.next(pcm,4) == -32768);
++  CHECK(cursor.phase == 98304);
++  chirp.start(127, 32000);
++  CHECK(chirp.step == 95109);
++}
+diff --git a/shared/duo/test/firmware/ensemble_test.cpp b/shared/duo/test/firmware/ensemble_test.cpp
+new file mode 100644
+index 0000000..e65a7fc
+--- /dev/null
++++ b/shared/duo/test/firmware/ensemble_test.cpp
+@@ -0,0 +1,54 @@
++#include "../../../../brains2/apps/duo/ensemble.h"
++#include <cmath>
++#include <cstdio>
++#include <initializer_list>
++#include <cstdlib>
++#define CHECK(x) do { if (!(x)) { std::printf("line %d: %s\n", __LINE__, #x); return 1; } } while (0)
++
++int main(int argc, char** argv) {
++  using namespace PlayModes;
++  Ensemble::Sound s;
++  for (Mode m : {Harp, Chiptune, Frogs, Woods, Temple, Cat}) {
++    for (unsigned key=0;key<keys;++key) {
++      s.note(m,440.f*std::pow(2.f,(notes[m][key]-69)/12.f));
++      int peak=0;
++      for(int i=0;i<140000;i++) {
++        int sample=s.next();
++        if (abs(sample)>peak) peak=abs(sample);
++      }
++      CHECK(peak>1500 && peak<=22000);
++      CHECK(s.active()==(m==Woods || m==Temple || m==Chiptune));
++      s.stop();
++      CHECK(!s.active() && !s.next());
++    }
++    for(bool right : {false,true}) {
++      for(int position : {0,31,64,95,127}) {
++        CHECK(s.pad(m,right,position));
++        int peak=0;
++        for(int i=0;i<130000;i++) {
++          int sample=s.next();
++          if(abs(sample)>peak) peak=abs(sample);
++        }
++        CHECK(peak>1500 && peak<=22000 && !s.active());
++      }
++    }
++  }
++  CHECK(!s.pad(Ocarina,true,0) && !s.pad(Factory,false,0));
++  if(argc==2) {
++    FILE *out = fopen(argv[1],"wb");
++    CHECK(out);
++    for(Mode m : {Harp,Frogs,Woods,Temple,Cat,Chiptune}) {
++      for(int i : {0,1,4}) {
++        s.note(m,440.f*std::pow(2.f,(notes[m][i]-69)/12.f));
++        int length = i==4? 26500:16500;
++        for(int j=0;j<length;j++) {
++          float a=fminf(1.f,fminf(j/700.f,(length-j)/3800.f));
++          int16_t v=int16_t(a*s.next()*.64f);
++          fwrite(&v,sizeof v,1,out);
++        }
++      }
++      for(int i=0;i<10000;i++) {int16_t v=0; fwrite(&v,sizeof v,1,out);}
++    }
++    fclose(out);
++  }
++}
+diff --git a/shared/duo/test/firmware/instrument_selector_test.cpp b/shared/duo/test/firmware/instrument_selector_test.cpp
+new file mode 100644
+index 0000000..dd9603a
+--- /dev/null
++++ b/shared/duo/test/firmware/instrument_selector_test.cpp
+@@ -0,0 +1,52 @@
++#include "../../../../brains2/apps/duo/instrument_selector.h"
++#include <cstdio>
++#define CHECK(x) do { if (!(x)) { std::printf("line %d: %s\n", __LINE__, #x); return 1; } } while (0)
++
++int main() {
++  using namespace Instruments;
++  int pitch = 5;
++  Selector s;
++  s.button(true,true,0,pitch);
++  s.button(true,false,40,pitch);
++  CHECK(pitch == 6);
++  s.button(false,true,100,pitch);
++  s.tick(250,pitch);
++  CHECK(pitch == 5);
++  s.button(false,false,350,pitch);
++  CHECK(pitch == 5);
++  for (int first = 0; first < 2; ++first) {
++    s.button(first,true,1000,pitch);
++    s.button(!first,true,1100,pitch);
++    s.tick(3099,pitch);
++    CHECK(!s.open && pitch == 5);
++    s.button(first,false,3099,pitch);
++    s.button(!first,false,3200,pitch);
++    CHECK(!s.open && pitch == 5);
++  }
++  const Mode expected[] = {PlayModes::Factory, PlayModes::Ocarina, PlayModes::Harp, PlayModes::Chiptune,
++      PlayModes::Frogs, PlayModes::Woods, PlayModes::Temple, PlayModes::Cat};
++  for (unsigned i=0; i<8; ++i) {
++    Mode voice = PlayModes::Harp;
++    s.button(true,true,0xffffff00u,pitch);
++    s.button(false,true,0xffffff10u,pitch);
++    s.tick(1760,pitch);
++    CHECK(s.open && pitch == 5);
++    CHECK(!s.choose(8,voice) && s.open && voice == PlayModes::Harp);
++    CHECK(s.choose(i,voice) && voice == expected[i] && !s.open);
++    CHECK(restore(tag + i) == voice && slot(voice) == i);
++    s.button(false,false,1800,pitch);
++    s.button(true,false,2000,pitch);
++    CHECK(pitch == 5);
++  }
++  CHECK(restore(0xffffffffu) == PlayModes::Factory);
++  s.button(false,true,0,pitch);
++  s.tick(200,pitch);
++  s.button(true,true,250,pitch);
++  CHECK(pitch == 5);
++  s.tick(2250,pitch);
++  s.button(false,false,2300,pitch);
++  s.button(true,false,2400,pitch);
++  CHECK(s.open && pitch == 5);
++  s.tick(12250,pitch);
++  CHECK(!s.open);
++}
+diff --git a/shared/duo/test/firmware/play_modes_test.cpp b/shared/duo/test/firmware/play_modes_test.cpp
+new file mode 100644
+index 0000000..d5cc60f
+--- /dev/null
++++ b/shared/duo/test/firmware/play_modes_test.cpp
+@@ -0,0 +1,51 @@
++#include <initializer_list>
++#include "../../../../brains2/apps/duo/play_modes.h"
++#include <cstdio>
++#include "../../../../brains2/apps/duo/ocarina_tone.h"
++
++#define CHECK(expr) do { if (!(expr)) { std::puts(#expr); return 1; } } while (0)
++
++int main() {
++    using namespace PlayModes;
++    CHECK(gate_ms(Ocarina, 0) == 10);
++    CHECK(gate_ms(Ocarina, 511) == 155 && gate_ms(Ocarina, 512) == 155);
++    CHECK(gate_ms(Ocarina, 1023) == 260);
++    for (unsigned x = 0; x <= 1023; ++x) {
++        if (x) CHECK(gate_ms(Ocarina, x) >= gate_ms(Ocarina, x-1));
++        for (Mode m : {Factory, Dorian, WholeTone, Harp, Chiptune})
++            CHECK(gate_ms(m, x) == 10 + 190 * x / 1023);
++    }
++    CHECK(startup_step(0) == Ocarina);
++    CHECK(startup_step(1) == Dorian);
++    CHECK(startup_step(2) == WholeTone);
++    CHECK(startup_step(3) == Harp);
++    CHECK(startup_step(4) == Chiptune);
++    for (int i = 5; i < 8; ++i) CHECK(startup_step(i) == Factory);
++
++    const uint8_t buttons[] = {62, 65, 69, 71, 74};
++    for (int i = 0; i < 5; ++i) CHECK(notes[Ocarina][i] == buttons[i]);
++    for (int i = 0; i < keys; ++i) CHECK(notes[Harp][i] == notes[Ocarina][i]);
++    CHECK(notes[Factory][0] == 49 && notes[Chiptune][0] == 57);
++    for (int i = 0; i < keys; ++i) {
++        CHECK(notes[Woods][i] == notes[Ocarina][i]);
++        CHECK(notes[Frogs][i] == notes[Ocarina][i]);
++        CHECK(notes[Temple][i] == notes[Dorian][i]);
++    }
++    CHECK(OcarinaTone::pitch(440, 60) == 880.f);
++    CHECK(OcarinaTone::pitch(440, 135) < 879.f);
++    for (unsigned t = 60; t < 1200; ++t) {
++        const float hz = OcarinaTone::pitch(440, t);
++        CHECK(hz > 876.f && hz < 884.f);
++    }
++    for (Mode from : {Factory, Ocarina, Dorian, WholeTone, Harp, Chiptune, Frogs, Woods, Temple, Cat}) {
++        for (Mode to : {Factory, Ocarina, Dorian, WholeTone, Harp, Chiptune, Frogs, Woods, Temple, Cat}) {
++            for (int i = 0; i < keys; ++i) {
++                const auto pitch = notes[from][i];
++                CHECK(i == 0 || pitch > notes[from][i - 1]);
++                CHECK(remap(pitch, from, to) == notes[to][i]);
++                CHECK(remap(notes[to][i], to, Factory) == notes[Factory][i]);
++            }
++            CHECK(remap(42, from, to) == 42);
++        }
++    }
++}
+diff --git a/shared/duo/test/firmware/voice_controls_test.cpp b/shared/duo/test/firmware/voice_controls_test.cpp
+new file mode 100644
+index 0000000..a2cdc44
+--- /dev/null
++++ b/shared/duo/test/firmware/voice_controls_test.cpp
+@@ -0,0 +1,99 @@
++#include "../../../../brains2/apps/duo/ensemble.h"
++#include "../../../../brains2/apps/duo/voice_controls.h"
++#include <cstdio>
++#include <cstdlib>
++#include <initializer_list>
++#define CHECK(x) do { if (!(x)) { std::printf("line %d: %s\n", __LINE__, #x); return 1; } } while (0)
++using namespace PlayModes;
++using namespace Controls;
++
++int main() {
++  // The original synth and its two extra scales never use these controls.
++  for (Mode m : {Factory, Dorian, WholeTone}) CHECK(!uses(m));
++  const float rate = 44117.647f;
++  for (Mode m : {Ocarina, Harp, Chiptune, Frogs, Woods, Temple, Cat}) {
++    CHECK(uses(m));
++    for (int key : {0, 9}) {
++      const float hz = 440.f * powf(2.f, (notes[m][key] - 69) / 12.f) * (m == Ocarina ? 2 : 1);
++      // A small wobble around the middle leaves the home sound alone.
++      const Setting home = solve(m, {512, 512, 512, 512, 512, false}, hz);
++      for (int x : {445, 490, 535, 580}) {
++        const Setting s = solve(m, {x, x, x, x, x, false}, hz);
++        CHECK(s.flutter == 0 && s.drive == 0 && s.presence == 0 && s.trim == 1);
++        CHECK(s.cutoff == home.cutoff && s.q == home.q && s.sweep_ms == 15);
++        CHECK(s.interval == 0 && s.blend == home.blend && s.release_ms == home.release_ms && !s.repeat);
++      }
++      // Every corner stays finite, in range, and falls silent after release.
++      for (int corner = 0; corner < 243; ++corner) {
++        int v[5], n = corner;
++        for (int &x : v) { x = (n % 3) * 511; n /= 3; }
++        const Setting s = solve(m, {v[0], v[1], v[2], v[3], v[4], (corner & 1) != 0}, hz);
++        CHECK(s.cutoff >= 100 && s.cutoff <= 10000 && filter_base(s) >= 13);
++        CHECK(s.q >= .69f && s.q <= 5 && s.blend >= 0 && s.blend <= .8f);
++        CHECK(s.release_ms >= 13.9f && s.release_ms <= 3201);
++        Colour c;
++        c.set(m, s, hz, rate);
++        CHECK(c.next(.5f) == 0);
++        c.on();
++        for (int i = 0; i < 8000; ++i) {
++          const float y = c.next(.4f * sinf(i * 6.2831853f * hz / rate));
++          CHECK(y == y && fabsf(y) < 1.6f);
++        }
++        c.off();
++        int left = int(rate * 6.5f);
++        while (!c.silent() && left) { c.next(.4f); --left; }
++        CHECK(left && c.next(.4f) == 0);
++      }
++    }
++  }
++  // The Ocarina's bend: in tune across the middle, flat spots at each semitone,
++  // two semitones at the ends, and never backwards. Other voices don't bend.
++  for (int x = 440; x <= 584; ++x) CHECK(solve(Ocarina, {512, 512, 512, x, 512, false}, 880).bend == 1.f);
++  float last = 0;
++  for (int x = 0; x < 1024; ++x) {
++    const Setting s = solve(Ocarina, {512, 512, 512, x, 512, false}, 880);
++    CHECK(s.bend >= last && s.interval == 0 && s.blend == 0);
++    last = s.bend;
++    for (Mode m : {Harp, Chiptune, Frogs, Woods, Temple, Cat})
++      CHECK(solve(m, {x, 512, 512, x, 512, false}, 880).bend == 1.f);
++  }
++  CHECK(fabsf(bend_semitones(0) + 2) < .001f && fabsf(bend_semitones(1023) - 2) < .001f);
++  CHECK(bend_semitones(225) == -1 && bend_semitones(799) == 1);
++  // The first five keys are D, F, A, B and high D.
++  const int five[] = {62, 65, 69, 71, 74};
++  for (int i = 0; i < 5; ++i) CHECK(notes[Ocarina][i] == five[i]);
++  // Detune may add an octave or a close twin, never another note of the scale.
++  for (Mode m : {Ocarina, Harp, Chiptune, Frogs, Woods, Temple, Cat})
++    for (int x = 0; x < 1024; ++x) {
++      const Setting s = solve(m, {512, 512, 512, x, 512, false}, 440);
++      CHECK(s.interval == 0 || s.interval == .5f || (s.interval >= 1.f && s.interval <= 1.0135f));
++      CHECK(s.interval != .5f || s.blend <= .5f);
++    }
++  // However hard the Ocarina growls, the note itself stays louder than its overtones.
++  for (int x = 0; x < 1024; x += 31) {
++    Colour c;
++    const float hz = 880;
++    c.set(Ocarina, solve(Ocarina, {x, 512, 512, 512, 512, false}, hz), hz, rate);
++    c.on();
++    float re[8] = {}, im[8] = {};
++    for (int i = 0; i < 44000; ++i) {
++      const float t = i * 6.2831853f * hz / rate, y = c.next(.2f * sinf(t));
++      if (i >= 8000) for (int h = 1; h < 8; ++h) { re[h] += y * cosf(h * t); im[h] += y * sinf(h * t); }
++    }
++    for (int h = 2; h < 8; ++h) CHECK(hypotf(re[1], im[1]) > 3 * hypotf(re[h], im[h]));
++  }
++  // Long Release makes short recordings call again. Stopping ends that.
++  Ensemble::Sound s;
++  for (Mode m : {Frogs, Cat}) {
++    s.note(m, 293.665f);
++    s.repeat = true;
++    for (int i = 0; i < 200000; ++i) CHECK(abs(s.next()) <= 22000);
++    CHECK(s.active());
++    s.repeat = false;
++    for (int i = 0; i < 100000; ++i) s.next();
++    CHECK(!s.active());
++    s.repeat = true;
++    s.note(m, 293.665f);
++    CHECK(!s.repeat);
++  }
++}

@@ -1,0 +1,18 @@
+<p align="center"><img src="docs/art/warning.svg" width="100%" alt="It's dangerous to flash alone! Unofficial, barely tested, unsupported."></p>
+
+# Disclaimer
+
+**Please read all of this before you connect a DUO.**
+
+1. **It could break your instrument.** Any firmware update can go wrong. A failed or faulty update could leave your DUO unable to start, and it could be permanent. Unexpected behavior could also affect the speaker, headphones or anything else connected to it.
+2. **It is experimental and barely tested.** This exact firmware image isn't confirmed on a real DUO. The web app installed an earlier version on one DUO, from a Mac. Installing from Windows, its restore and rescue steps, and the terminal installer, have not been used on a real DUO.
+3. **The wrong hardware makes it riskier.** It's only for Brains 2.1 units with serial number 5000 or higher, on Dato 2.3.0-rc1. The installer can't fully confirm your hardware. It relies on your answers, so checking is your responsibility.
+4. **Dato has nothing to do with it.** Despite the name, OpenDatoDuo is not a Dato product. It is not made, reviewed, approved or supported by Dato. Please don't ask Dato to fix problems caused by it.
+5. **It may void your warranty.** Assume that it does, unless Dato tells you otherwise. Putting the original firmware back may not change that.
+6. **Restoring might not work.** The installer includes a way back to Dato 2.3.0-rc1. That path hasn't been tested on a real DUO, and it can't promise to rescue a DUO after an interrupted update.
+7. **Protect your ears.** Turn the volume down before you try a new voice, and take headphones off the first time.
+8. **You take the risk.** The software comes "as is", with no warranty of any kind. To the extent the law allows, the contributors aren't liable for damage or loss that comes from using it. The [license](LICENSE) has the formal wording.
+
+If any of that makes you nervous, trust the feeling. The [browser version](README.md#play-it-right-now) has all eight voices and can't touch your DUO.
+
+*Dato and DUO belong to their owner. OpenDatoDuo is a fan project with no connection to Dato or Nintendo.*

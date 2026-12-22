@@ -1,0 +1,36 @@
+OpenDatoDuo • Play Edition
+
+Unzip the folder and open play.html in a browser. Start with the volume low.
+Everything works offline. No account, cables or instrument needed.
+
+Play
+Pick a voice and tap the keys. On a computer use A S D F G H J K L and
+the semicolon key. Try Z and X for the two pads.
+
+Songs
+Choose a tune and press Listen. Try playing the key outlined in gold.
+Play from the beginning for a star. You can try a note as often as you like.
+Open Songbook.svg in a browser to see or print the key chart.
+
+Some Ocarina songs have arrows. They show when to slide Detune or Wave.
+Leave Slide for me on, or turn it off and move the sliders yourself.
+Make your own song is at the bottom of the page. Your songs stay in this
+browser and are lost if you clear its data.
+
+Guide
+Bend school has six short lessons in bending notes and adding vibrato.
+
+Loop lab
+Choose Edit loop, then Clear. Play eight keys or use Rest to leave a space.
+Tap L and R to add the pads. Press Play and try changing voices as it runs.
+
+Open Share or load a loop and paste this Frog Choir pattern to try it.
+OD1-5-120-13435431-10002000
+
+Copy your own code to keep a loop or send it to a friend. Your latest loop,
+stars and songs stay in this browser when local storage is available. Keep a copy
+of the code before moving the file or clearing browser data.
+
+This free, unofficial project is independent of Dato and Nintendo. The
+browser approximates the instrument. The Play Edition contains no firmware
+or installer and cannot change a DUO. See LICENSE.txt for credits and terms.

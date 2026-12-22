@@ -1,0 +1,4 @@
+*.bin binary
+*.icns binary
+docs/*.html linguist-generated -diff
+docs/art/*.svg linguist-generated

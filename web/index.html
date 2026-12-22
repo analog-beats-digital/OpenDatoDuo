@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenDatoDuo • Eight voices for your DUO</title>
+<style>
+@font-face{font-family:Pixel;src:url(data:font/woff2;base64,__FONT__) format("woff2")}
+:root{--ink:#fffbe8;--dim:#b9b6e0;--night:#0e0b2b;--panel:#1a1446;--line:#4a4180;--gold:#ffd93b;--red:#ff4d5e;--mint:#4fe3d0;--pixel:Pixel,ui-monospace,Menlo,Consolas,monospace;--body:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box;border-radius:0}
+html{background:#17503a}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.6 var(--body);background-color:var(--night);background-image:var(--forest,none),var(--stars,none),linear-gradient(#0e0b2b 0 30%,#17103f 30% 55%,#211650 55% 78%,#2d1c63 78%);background-repeat:repeat-x,repeat,no-repeat;background-position:bottom,top,top;background-size:auto,auto,100% 100%;padding-bottom:120px}
+h1,h2,h3,p,ol{margin:0}h1,h2,h3,.brand,button,small,.label,.pix{font-family:var(--pixel);font-weight:400;letter-spacing:0}
+h1{font-size:clamp(27px,4.3vw,50px);line-height:1.15;color:var(--gold);text-shadow:4px 4px #7a3414}
+h2{font-size:27px;line-height:1.2}h3{font-size:20px;line-height:1.3;color:var(--gold)}
+p{color:var(--dim);margin-top:12px}a{color:var(--mint)}small,.label{font-size:13px;line-height:1.5}
+button,input{font-size:16px;cursor:pointer;color:inherit}button{border:0;background:none;line-height:1.3}
+button:disabled{opacity:.4;cursor:not-allowed}
+:is(button,a,input):focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+canvas{image-rendering:pixelated;display:block}
+header,main,footer{width:min(1120px,92%);margin:auto}
+header,footer,.split,.row,.brand,nav,.hearts,.pads,.controls,.controls label,.actions{display:flex;align-items:center}
+header,footer,.split,.row{justify-content:space-between}
+header{padding:20px 0 16px;gap:16px}.brand{font-size:27px;gap:12px;color:var(--gold)}.brand canvas{width:50px}
+.hearts{gap:5px}.hearts canvas{width:21px}nav{gap:8px}
+nav button{padding:10px 16px;border:3px solid transparent;color:var(--dim)}nav button:hover{color:var(--ink)}
+nav button.active{color:var(--night);background:var(--gold)}
+.strip{background:#5d1023;color:#fff;text-align:center;font-size:13px;padding:8px 4%}.strip a{color:var(--gold);cursor:pointer;text-decoration:underline}
+.intro{padding:30px 0 26px;gap:20px}
+/* Chunky stepped corners, drawn with four square shadows. */
+.box,.card,.lcd,dialog,.primary,.secondary,.dark,.pads button{border:0;box-shadow:0 -4px var(--edge),0 4px var(--edge),-4px 0 var(--edge),4px 0 var(--edge)}
+.primary,.secondary,.dark{--edge:#070516;font-size:16px;padding:12px 18px;margin:4px;background:var(--gold);color:#20103a}
+.primary:hover:not(:disabled){background:#ffe980}.secondary,.dark{background:var(--line);color:var(--ink)}
+.primary:active,.secondary:active,.dark:active{transform:translateY(3px)}.danger{background:var(--red);color:#1d0410}.danger:hover:not(:disabled){background:#ff8a95}
+.stage{display:grid;grid-template-columns:1fr 310px;gap:30px}
+.box{--edge:#070516;background:#e9e3cf;color:#2b2350;padding:26px 28px 30px;margin:4px;border-bottom:12px solid #a69f8c;min-width:0}
+.hardware{display:grid;grid-template-columns:42% 58%;align-items:center}
+.ring{width:100%;max-width:290px;aspect-ratio:1;position:relative;margin:auto}
+.ring button,.hub{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1}
+.ring button{width:18%;padding:0;background:var(--c);color:#160f33;box-shadow:0 -4px #2b2350,0 4px #2b2350,-4px 0 #2b2350,4px 0 #2b2350,inset 4px 4px #ffffff70,inset -4px -4px #00000030;font-size:17px;touch-action:manipulation}
+.ring button.selected{box-shadow:0 -4px #fff,0 4px #fff,-4px 0 #fff,4px 0 #fff,0 0 0 8px #2b2350,inset 4px 4px #ffffff90;animation:blink 1s steps(1) infinite}
+.hub{left:50%;top:50%;width:40%;background:#2b2350;color:var(--dim);display:grid;place-content:center;text-align:center;box-shadow:inset 0 0 0 5px #4a4180}
+.hub strong{font:400 36px/1.1 var(--pixel);color:var(--accent)}
+.panel{padding:0 4px 0 24px;min-width:0}
+.lcd{--edge:#2b2350;background:#b8cf7a;color:#22381f;padding:12px 14px;margin:4px;background-image:repeating-linear-gradient(#0000 0 3px,#22381f12 3px 4px)}
+.lcd h2{margin:6px 0;font-size:clamp(17px,2.1vw,24px)}.lcd .row{gap:8px}.lcd .row+.row{min-height:62px}
+#face{width:auto;height:60px;filter:drop-shadow(3px 3px #22381f55)}.sing #face{animation:hop .3s steps(2) infinite}
+#wave{width:100%;height:42px}
+.pads{gap:16px;margin-top:20px}.pads button{--edge:#2b2350;flex:1;min-width:0;margin:0 4px;padding:13px 2px;background:#4a4180;color:var(--ink);font-size:14px;touch-action:none;border-bottom:5px solid #2f2860}
+.pads b{color:var(--gold);font-weight:400;margin-right:8px}.pads button:active,.pads button.hit{background:var(--accent);color:#160f33;border-bottom-width:0;border-top:5px solid #0004}.pads .hit b{color:inherit}
+.controls{justify-content:space-between;gap:10px;padding:20px 2px 14px}.controls label{gap:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:116px;height:10px;background:repeating-linear-gradient(90deg,#2b2350 0 8px,#8d84c0 8px 10px)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;background:var(--red);border:4px solid #2b2350}
+input[type=range]::-moz-range-thumb{width:8px;height:18px;border-radius:0;background:var(--red);border:4px solid #2b2350}
+.keybed{display:flex;gap:6px;background:#2b2350;padding:8px 8px 14px}
+.keybed button{flex:1;min-width:0;height:112px;padding:0 0 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#fffbe8;color:#2b2350;box-shadow:inset -4px -6px #cfc7ad;touch-action:none;user-select:none}
+.keybed i{width:100%;height:24px;background:var(--c);box-shadow:inset 0 -5px #0003}.keybed span{font-size:13px}.keybed kbd{font:13px var(--pixel);color:#6b6296}
+.keybed button.hit{background:var(--c);transform:translateY(5px);box-shadow:none}
+.voiceList{display:grid;gap:4px;align-content:start}.voiceList>small{padding:0 6px 6px;color:var(--gold)}
+.voiceList button{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:12px;padding:6px 10px;text-align:left;border:3px solid transparent;font-size:15px}
+.voiceList button:hover{border-color:var(--line)}.voiceList button.selected{border-color:var(--c);background:var(--panel)}
+.voiceList canvas{height:32px;margin:auto}.voiceList strong{font-weight:400;color:var(--c)}.voiceList span{display:block;font:12px/1.5 var(--body);color:var(--dim)}
+.howto{display:block;width:100%;max-width:900px;margin:0 auto}
+.note{margin:26px 0 0;max-width:750px}
+.card{--edge:var(--line);background:var(--panel);padding:26px;margin:4px;min-width:0}.card small{display:block;color:var(--dim);margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-items:start}
+.warn{--edge:var(--red);background:#3a0c1c;margin-bottom:30px}.warn h2{color:#ff8a95}.warn p,.warn li{color:#ffe3e6}.warn strong{color:var(--gold)}
+ol,ul{padding-left:24px;margin:14px 0 0;color:var(--dim)}li{margin-bottom:9px}
+.actions .dark{font-size:14px}.actions{margin-top:20px;gap:12px;flex-wrap:wrap}
+progress{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin-top:20px;border:4px solid var(--ink);background:#070516}
+progress::-webkit-progress-bar{background:#070516}progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#7be04a 0 12px,#070516 12px 15px)}progress::-moz-progress-bar{background:#7be04a}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0}.guide .card{padding:20px;--edge:var(--c)}
+.guide .row{gap:12px}.guide .row>canvas{height:44px;max-width:60px}.guide h3{flex:1;color:var(--c)}.guide button{padding:7px 12px;background:var(--c);color:#160f33;font-size:14px}.guide p{font-size:14px}
+footer{margin-top:36px;padding:16px 0;border-top:3px dashed var(--line);font-size:13px;color:var(--dim);gap:20px}footer button{text-decoration:underline;font-size:14px;white-space:nowrap}
+dialog{--edge:var(--ink);width:min(560px,92%);max-height:90vh;overflow:auto;background:#100b32;color:var(--ink);padding:26px;margin:auto}dialog::backdrop{background:#070516d0}
+dialog.risk{--edge:var(--red)}dialog h2{color:var(--gold)}dialog p{color:var(--ink)}
+#form label{display:flex;gap:12px;margin-top:14px;align-items:flex-start;font-size:14px;cursor:pointer}#form input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--red)}
+#form .serial{display:block;color:var(--gold)}#printed{display:block;width:100%;margin-top:8px;padding:10px;font:22px var(--pixel);background:#070516;border:3px solid var(--line);color:var(--ink);cursor:text}
+section[hidden],[hidden]{display:none!important}
+@keyframes blink{60%{filter:brightness(1.35)}}@keyframes hop{50%{transform:translateY(-8px)}}
+@media(max-width:920px){.stage,.grid{grid-template-columns:minmax(0,1fr)}.voiceList{grid-template-columns:repeat(2,minmax(0,1fr))}.voiceList>small{grid-column:1/-1}.hearts{display:none}}
+@media(max-width:615px){header{flex-wrap:wrap;gap:8px;padding:14px 0}.brand{font-size:21px}.brand canvas{width:36px}nav{gap:2px}nav button{padding:8px 9px;font-size:13px}.intro{display:block;padding:20px 0}.intro .primary{margin-top:16px}
+.box{padding:16px 12px 18px}.panel{padding:0 0 0 12px}.ring button{font-size:12px;width:20%}.hub strong{font-size:22px}.hub small,.pads b,.keybed kbd,.lcd .label{display:none}.lcd{padding:8px}.lcd h2{font-size:14px}.lcd small{font-size:10px}.lcd .row+.row{min-height:36px}#face{height:34px}#wave{height:28px}
+.pads{gap:10px;margin-top:14px}.pads button{font-size:10px;padding:11px 0}.controls small,.controls label{font-size:10px}.controls input{width:80px}.keybed{gap:3px;padding:5px 5px 9px}.keybed button{height:88px}.keybed span{font-size:10px}
+.voiceList button{grid-template-columns:34px 1fr;padding:6px;gap:8px;font-size:12px}.voiceList span{display:none}.guide{grid-template-columns:minmax(0,1fr)}.card{padding:18px}footer{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+__STYLES__
+</style></head>
+<body><!--hardware--><div class="strip">Unofficial fan firmware. Installing it can break your DUO and may void your warranty. <a role="button" tabindex="0" id="why">Read why</a></div><!--/hardware-->
+<header><div class="brand"><canvas data-art="ocarina"></canvas>OpenDatoDuo</div><nav><button data-tab="play">Play</button><button data-tab="songs">Songs</button><button data-tab="guide">Guide</button><!--hardware--><button data-tab="install">Install</button><!--/hardware--></nav><div class="hearts" aria-hidden="true"><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas></div></header>
+<main>
+<section id="play">
+<div class="split intro"><div><h1>Eight voices. One DUO.</h1><p>Choose a color and play the keys. No instrument required.</p></div><div class="loopButtons"><button class="primary" id="demo">Play a loop</button><button id="editLoop">Edit loop ↓</button></div></div>
+<div class="stage">
+<div class="box"><div class="hardware"><div class="ring" id="ring"><div class="hub"><small>Voice</small><strong id="num">02</strong></div></div>
+<div class="panel"><div class="lcd"><div class="row"><small id="scale"></small><span class="label" id="pitch">READY</span></div><div class="row"><h2 id="name"></h2><canvas id="face"></canvas></div><canvas id="wave" width="100" height="14"></canvas></div><div class="pads"><button id="left"></button><button id="right"></button></div></div></div>
+<div class="controls"><small>Keys: A S D F G H J K L ;</small><label class="pix">Volume <input aria-label="Volume" id="vol" type="range" min="0" max="100" value="50"></label></div>
+<fieldset id="sliders"><button class="mini" id="center">Center all</button></fieldset><small id="sliderTip"></small>
+<div class="keybed" id="keys"></div></div>
+<div id="list" class="voiceList"><small>Choose your voice</small></div>
+</div><p class="note" id="hint"></p>
+__STUDIO__
+<section id="guide" hidden><div class="intro"><h1>Pick, play and bend.</h1><p>On your DUO, hold both red arrow buttons for two seconds. Let go when the ring lights up, then tap a ring button. Your loop keeps its notes.</p></div><img class="howto" src="data:image/svg+xml;base64,__SELECT__" alt="Hold both red arrow buttons for 2 seconds, let go when the ring lights up, then tap a ring button within 10 seconds."><article class="card" id="bends"><div class="row"><h2>Bend school</h2><div id="bendVolume"></div></div><p>On the Ocarina, Detune bends the note and Wave adds vibrato. Learn it here, then use the same two sliders on your DUO.</p>
+<div class="toolbar" id="bendSteps"></div><h3 id="bendTitle"></h3><p id="bendText"></p>
+<div class="slideBox"><label>Detune <input type="range" data-slide="detune" min="0" max="1023" value="512" aria-label="Practice Detune"></label><label>Wave <input type="range" data-slide="wave" min="0" max="1023" value="512" aria-label="Practice Wave"></label></div>
+<div class="toolbar"><button class="primary" id="bendHear">Hear it</button><button class="secondary" id="bendHold" aria-pressed="false">Hold the note</button><button class="mini" id="bendSong"></button></div><p id="bendReadout" role="status"></p></article>
+<h2 class="meet">The eight voices</h2><div class="guide" id="cards"></div><p>Try keys 1, 2, 5 on Ocarina, Crystal Harp, Frog Choir and Woodland Flute. They share the same fingering. Start with all controls centered and the volume low.</p></section>
+<!--hardware--><section id="install" hidden>
+<div class="intro"><h1>Install on a DUO.</h1><p>Experimental alpha 0.1.0-alpha.3, for Brains 2.1 boards only</p></div>
+<article class="card warn"><h2>It's dangerous to flash alone!</h2><ul><li><strong>It could permanently break your DUO.</strong> This version isn't confirmed on a real DUO. An earlier one was installed on one DUO, from a Mac. Restoring and installing from Windows haven't been tested on a real DUO, and might not work.</li><li><strong>It may void your warranty.</strong> Dato didn't make, test or approve this, and won't support it.</li><li><strong>The wrong hardware is a hard stop.</strong> You need serial number 5000 or higher and a Brains 2.1 board that is on Dato 2.3.0-rc1. Brains 2.2 and 2.3 have a different speaker amp.</li><li><strong>Never downgrade a DUO that has run 2.4.0 or newer.</strong> That can hide the wrong hardware from the installer.</li></ul><p>All the risk is yours. Not sure? Stay in the Play tab. It can't touch your DUO.</p></article>
+<div class="grid"><article class="card"><small id="mode"></small><h2 id="status" role="status"></h2><p id="detail"></p><progress hidden max="100" value="0"></progress><div id="actions" class="actions"></div></article>
+<article class="card"><h3>Before you connect</h3><ol><li>Open this file in Chrome or Edge on a Mac or Windows PC. Allow the browser to use USB and MIDI devices when it asks.</li><li>Find the serial number printed on your DUO. You'll need to type it in.</li><li>Connect one DUO with a USB data cable. Save your pattern and close other MIDI apps.</li><li>Partway through, the DUO turns into a new USB device, twice. Each time your browser shows a list. Pick the only device in it and choose Connect.</li><li>Keep this tab open, the computer awake and the DUO connected until it says Done.</li></ol></article></div>
+<p>Everything runs in this page, on this computer. The only download is Dato's small USB loader, from Dato's own GitHub page. The serial number you type is checked, then forgotten.</p>
+</section><!--/hardware-->
+</main>
+<footer><span>Fan-made and unofficial. Not connected to Dato or Nintendo. Use at your own risk.</span><button id="about">About &amp; credits</button></footer>
+<dialog id="dialog"><h2></h2><p></p><form id="form" hidden></form><div class="actions"><button class="secondary" id="cancel">Close</button><button id="yes" class="primary danger" hidden>Continue</button></div></dialog>
+<script>
+const clips=__SAMPLES__,art=__ART__,images=__IMAGES__;
+</script><script>
+__SLIDERS__
+__PLAYER__
+__LESSONS__
+</script><script>
+__INSTALLER__
+</script></body></html>
