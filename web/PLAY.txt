@@ -20,6 +20,11 @@ browser and are lost if you clear its data.
 Guide
 Bend school has six short lessons in bending notes and adding vibrato.
 
+Sounds
+Put your own noises on the Ocarina's two pads. Choose a file or record one,
+then trim it. Only use sounds you made or have permission to use. Nothing is
+uploaded.
+
 Loop lab
 Choose Edit loop, then Clear. Play eight keys or use Rest to leave a space.
 Tap L and R to add the pads. Press Play and try changing voices as it runs.

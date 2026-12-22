@@ -2,7 +2,7 @@
 
 **OpenDatoDuo** is a homemade firmware hack that turns the [Dato DUO](https://dato.mu) synth into an ocarina, a harp, a flute, a choir of frogs or a piano made of cats.
 
-### 🐸 [Download OpenDatoDuo.html](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo.html)
+### 🐸 [Download OpenDatoDuo.html](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/OpenDatoDuo.html)
 
 Open it in Chrome or Edge and play all eight voices. **You don't need a DUO.** The same file has the experimental installer for a Mac or Windows PC. It's free, it's silly, and it's not an official Dato product.
 
@@ -10,12 +10,18 @@ Open it in Chrome or Edge and play all eight voices. **You don't need a DUO.** T
 
 https://github.com/user-attachments/assets/84b6c892-b3b8-4948-bdd4-05d8a1c860eb
 
-*The video shows all eight voices in the browser, an ocarina note bending with Detune, the install steps, and how to switch voices on a DUO: hold both red arrows for 2 seconds, let go, then tap a color. Turn the sound on for frogs. Won't play? [Download the video](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo-promo.mp4). Read the warnings below before you install.*
+*The video shows all eight voices in the browser, an ocarina note bending with Detune, the install steps, and how to switch voices on a DUO: hold both red arrows for 2 seconds, let go, then tap a color. Turn the sound on for frogs. Won't play? [Download the video](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/OpenDatoDuo-promo.mp4). Read the warnings below before you install.*
+
+### 🎹 Hear it on a real DUO
+
+https://github.com/user-attachments/assets/119ab420-c574-4fd7-b010-3becaacb4719
+
+*OpenDatoDuo on an actual Dato DUO, played alongside a Dato DRUM. You don't need a DRUM. Won't play? [Download the demo](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/OpenDatoDuo-demo.mp4).*
 
 <p align="center"><img src="docs/art/warning.svg" width="100%" alt="Hold your frogs! Unofficial, barely tested, unsupported. It could damage your DUO for good. It may void your warranty. Brains 2.1 only, serial 5000 or higher, never downgrade from 2.4.0."></p>
 
 > [!CAUTION]
-> **Replacing firmware can permanently damage your DUO.** OpenDatoDuo is experimental. It is not made, tested, approved or supported by Dato, and installing it may void your warranty. This firmware has been installed and played on **one real DUO**, and nobody has tried it on a second one. **Restoring Dato's firmware and installing from Windows are untested on a real DUO** and might not work. You use it entirely at your own risk. If you can't afford to lose the instrument, play the [browser version](#play-it-right-now) instead. [Read the full disclaimer](DISCLAIMER.md).
+> **Replacing firmware can permanently damage your DUO.** OpenDatoDuo is experimental. It is not made, tested, approved or supported by Dato, and installing it may void your warranty. This firmware has been installed and played on **one real DUO**, and nobody has tried it on a second one. Putting Dato's firmware back has worked on that same DUO, but it might not work on yours. **Installing from Windows and rescuing a stopped update are untested on a real DUO.** You use it entirely at your own risk. If you can't afford to lose the instrument, play the [browser version](#play-it-right-now) instead. [Read the full disclaimer](DISCLAIMER.md).
 
 > [!IMPORTANT]
 > **Only for Brains 2.1 units with serial number 5000 or higher, running Dato 2.3.0-rc1.** If your DUO runs 2.4.0 or newer, it may have different hardware. Don't install this, and don't downgrade to get around the check. [See why](docs/INSTALL.md#level-0-can-your-duo-take-this-update).
@@ -29,7 +35,7 @@ Every voice has a creature. Hold both red arrows on the DUO, let go, and tap a c
 | Step | Voice | Keys | Left pad | Right pad | Try this |
 | :-: | --- | --- | --- | --- | --- |
 | 🟠 1 | **Original DUO** | Factory | Kick | Hi-hat | The synth you already love |
-| 🔵 2 | **Ocarina** | D, five + five | Boom | Chirp | Hold a note and bend it with Detune |
+| 🔵 2 | **Ocarina** | D, five + five | Eureka | Yoo-bip | Hold a note and bend it with Detune |
 | 🟣 3 | **Crystal Harp** | D, five + five | Sparkle | Chime | Detune for deep or sparkling harps |
 | 🔴 4 | **Arcade** | A minor | Blast | Coin | Push Wave up for a robot |
 | 🟢 5 | **Frog Choir** | D, five + five | Bullfrog | Cricket | Detune adds a second frog |
@@ -39,19 +45,20 @@ Every voice has a creature. Hold both red arrows on the DUO, let go, and tap a c
 
 ## Play it right now
 
-Download [**play.html**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/play.html) for the free, offline **Play Edition**. It contains all eight browser voices, the interactive songbook and Loop lab. There is no installer or firmware in this file. It makes no network requests. The browser approximates the instrument's sound.
+Download [**play.html**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/play.html) for the free, offline **Play Edition**. It contains all eight browser voices, the interactive songbook and Loop lab. There is no installer or firmware in this file. It makes no network requests. The browser approximates the instrument's sound.
 
 - **Play** with the colored keys or `A S D F G H J K L ;`. Try `Z` and `X` for the two pads.
 - **Sliders** Wave, Freq, Release, Detune and Res change the sound while you hold a key. Double-click one to center it.
 - **Songs** lets you listen at your own speed. Follow the highlighted keys to earn a star. Tap any numbered note to practice from there. Songs with arrows show when to slide Detune or Wave.
 - **Make your own song** records what you play, or lets you tap it in. Play it back with the same colored keys.
 - **Guide** has Bend school, six short lessons in bending and vibrato.
+- **Sounds** swaps the Ocarina's two pads for noises of your own. Choose a file or record one, up to 1.5 seconds. Nothing is uploaded. Please only use sounds you made or have permission to use.
 - **Edit loop** takes you to eight steps. Choose Clear, enter eight keys or rests, then add the left and right pads with L and R. Change voices while the loop plays.
 - **Share or load a loop** lets you exchange patterns as text. Try the Frog Choir code `OD1-5-120-13435431-10002000`. Undo brings your previous pattern back.
 
 The latest loop, your stars and your own songs are saved in this browser if it allows storage. Keep a copy of your loop code before moving the file or clearing browser data. Browser songs and loops stay separate from a physical DUO.
 
-The [**full app**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo.html) also includes the experimental installer for Chrome or Edge on a Mac or Windows PC. [Read the hardware requirements and risks first](docs/INSTALL.md).
+The [**full app**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/OpenDatoDuo.html) also includes the experimental installer for Chrome or Edge on a Mac or Windows PC. [Read the hardware requirements and risks first](docs/INSTALL.md).
 
 ## Follow the cable
 
@@ -70,8 +77,10 @@ The [**full app**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/
 
 **On a real DUO**
 
-- [x] The web app installed this exact version, 0.1.0-alpha.3, from a Mac on one Brains 2.1 DUO, and it plays, pitch bend included
-- [ ] Restoring Dato's firmware, or rescuing a stopped update
+- [x] The web app installed the firmware in this version, 0.1.0-alpha.4, from a Mac on one Brains 2.1 DUO, and it plays, pitch bend included
+- [ ] Your own pad sounds on the DUO
+- [x] Dato 2.3.0-rc1 was put back on that same DUO
+- [ ] Rescuing a stopped update
 - [ ] Installing from Windows
 - [ ] The terminal installer
 - [ ] More than one DUO
@@ -80,7 +89,7 @@ The [**full app**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/
 
 - [x] It builds from Dato's public source to the exact same file twice
 - [x] 6 of 6 automated test suites pass
-- [x] The web app installs, restores and rescues a pretend DUO, and stops safely when something goes wrong
+- [x] The web app installs, restores and rescues a pretend DUO, with or without your own pad sounds, and stops safely when something goes wrong
 - [x] It refuses low serial numbers, newer boards and unticked warnings
 - [x] It sends the same USB messages as NXP's own tool
 - [ ] Linux
@@ -91,7 +100,7 @@ If you're brave enough to tick one of those boxes, please [open an issue](https:
 
 Built on [Dato's DUO firmware](https://github.com/datomusic/duo-imxrt), which Dato generously shares under the MIT license. OpenDatoDuo is [MIT](LICENSE) too. The firmware image also contains other people's open source work, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Every sound is made from math in [`sounds.py`](sounds.py), and every picture is typed out in [`make_art.py`](docs/art/make_art.py). There are no game recordings and no artwork from any game. The creatures are our own. OpenDatoDuo has no connection to Dato or any game company.
+Every built-in sound is made from math in [`sounds.py`](sounds.py), and every picture is typed out in [`make_art.py`](docs/art/make_art.py). There are no game recordings and no artwork from any game. The creatures are our own. OpenDatoDuo has no connection to Dato or any game company.
 
 ```text
    *        .          *

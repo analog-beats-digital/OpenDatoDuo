@@ -33,6 +33,12 @@ if not args.play_only:
         raw=file.read_bytes();_,digest,commit=IMAGES[kind]
         if hashlib.sha256(raw).hexdigest()!=digest: raise SystemExit(f'{file} does not match the fingerprint in helper/device.py')
         images[kind]={'sha256':digest,'commit':commit,'size':len(raw),'version':VERSION if kind=='install' else '2.3.0-rc1','data':base64.b64encode(gzip.compress(raw,9,mtime=0)).decode()}
+    # The one part of our image that may differ from the release: room for two pad sounds.
+    # Keep this layout in step with user_pads.h. When a new release comes out, this one
+    # moves to OLDER and still needs its pads entry, or Windows can't recognize it.
+    raw=args.firmware.read_bytes();tag=b'ODD-USER-PADS-01';at=raw.find(tag);frames=33075
+    if raw.count(tag)!=1 or any(raw[at+16:at+24+4*frames]) or at+24+4*frames>len(raw): raise SystemExit('Check the pad sound space in the firmware')
+    images['install']['pads']={'at':at+16,'frames':frames}
     images['older']=[dict(zip(('version','commit','size','sha256'),release)) for release in OLDER]
 names=['duo','ocarina','harp','arcade','frog','flute','bell','cat','seed','slidertree','knob']
 art={'ink':INK,'sprites':{n:SPRITES[n].strip('\n').split('\n') for n in names}}
@@ -67,7 +73,7 @@ if args.play_only:
 values={
     'FONT':font, 'ART':json.dumps(art), 'SAMPLES':json.dumps(data), 'IMAGES':json.dumps(images),
     'SELECT':base64.b64encode((here.parent/'docs/art/select.svg').read_bytes()).decode(),
-    'SLIDERS':(here/'sliders.js').read_text(), 'PLAYER':(here/'player.js').read_text(), 'STYLES':(here/'studio.css').read_text(),
+    'SLIDERS':(here/'sliders.js').read_text(), 'PLAYER':(here/'player.js').read_text(), 'PADS':(here/'pads.js').read_text(), 'STYLES':(here/'studio.css').read_text(),
     'STUDIO':(here/'studio.html').read_text(),
     'LESSONS':(here/'studio.js').read_text().replace('__TUNES__',json.dumps(songs).replace('<',r'\u003c')),
     'INSTALLER':"tab('play');" if args.play_only else (here/'installer.js').read_text()

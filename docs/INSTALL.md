@@ -1,7 +1,7 @@
 <p align="center"><img src="art/install.svg" width="100%" alt="Install. Go slow, keep the cable in, breathe."></p>
 
 > [!CAUTION]
-> **This can permanently damage your DUO and may void your warranty.** This firmware has only been installed and played on one real DUO. Installing from Windows and restoring haven't been tested on a real DUO, and might not work. Dato doesn't support this. Read the [disclaimer](../DISCLAIMER.md) first.
+> **This can permanently damage your DUO and may void your warranty.** This firmware has only been installed and played on one real DUO. Putting Dato's firmware back has worked on that same DUO, but it might not work on yours. Installing from Windows hasn't been tested on a real DUO. Dato doesn't support this. Read the [disclaimer](../DISCLAIMER.md) first.
 
 ## Level 0: Can your DUO take this update?
 
@@ -43,7 +43,7 @@ No terminal, and nothing to install.
 
 ## Level 2: Open the web app
 
-1. Download [**OpenDatoDuo.html**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo.html).
+1. Download [**OpenDatoDuo.html**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/OpenDatoDuo.html).
 2. Open Chrome or Edge, then drag the downloaded file into the window.
 3. Choose the **Install** tab and read the red box.
 
@@ -95,6 +95,6 @@ Open the web app again, choose **Check my DUO**, then **Restore Dato 2.3.0-rc1**
 
 ## What the web app does with your data
 
-It runs on your computer only. The firmware is already inside the file. The one thing it downloads is Dato's USB loader, from Dato's own GitHub page, and it checks the fingerprint of every file before it writes. There's no account, tracking or telemetry. The serial number you type is checked, then forgotten. The browser remembers which USB devices you allowed, and you can remove them in its site settings.
+It runs on your computer only. The firmware is already inside the file. The one thing it downloads is Dato's USB loader, from Dato's own GitHub page, and it checks the fingerprint of every file before it writes. There's no account, tracking or telemetry. The serial number you type is checked, then forgotten. Sounds you add for the pads stay in your browser and go only to your DUO. The browser remembers which USB devices you allowed, and you can remove them in its site settings.
 
 Prefer a terminal? There's [a version for that](TERMINAL.md) too.

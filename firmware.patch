@@ -968,28 +968,51 @@ index 0000000..8ee7678
 +}
 diff --git a/brains2/apps/duo/pad_audio.h b/brains2/apps/duo/pad_audio.h
 new file mode 100644
-index 0000000..fedca59
+index 0000000..275098f
 --- /dev/null
 +++ b/brains2/apps/duo/pad_audio.h
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,62 @@
 +#pragma once
 +#include "pad_player.h"
++#include "user_pads.h"
 +namespace Pad {
++__attribute__((used, aligned(4))) static const UserPads user_pad_storage = {
++  {'O','D','D','-','U','S','E','R','-','P','A','D','S','-','0','1'}, {0, 0}, {}
++};
++// The installer edits the finished image, so the compiler must not assume zeros.
++inline const UserPads *user_pads() {
++  const UserPads *pads = &user_pad_storage;
++  __asm__ volatile("" : "+r"(pads) : : "memory");
++  return pads;
++}
++
 +template<unsigned Frames, unsigned SampleRate>
 +class Player : public AudioStream {
++  static_assert(UserFrames < 65535 && UserRate <= 32000, "Q16 range");
 +  static_assert(Frames < 65535 && SampleRate <= 32000, "Q16 range");
++  const int16_t *const original;
++  const uint8_t slot;
 +  const int16_t *pcm;
++  uint32_t frames = Frames;
 +  Cursor cursor;
 +public:
-+  explicit Player(const int16_t *data) : AudioStream(0, nullptr), pcm(data) {}
-+  void start(uint8_t position) { cursor.start(position, SampleRate); }
++  Player(const int16_t *data, uint8_t user_slot)
++      : AudioStream(0, nullptr), original(data), slot(user_slot), pcm(data) {}
++  void start(uint8_t position) {
++    const UserPads *user = user_pads();
++    const uint32_t length = user->frames[slot];
++    const bool own = usable(length);
++    pcm = own ? user->pcm[slot] : original;
++    frames = own ? length : Frames;
++    cursor.start(position, own ? UserRate : SampleRate);
++  }
 +  void stop() { cursor.step = 0; }
 +  void update() override {
 +    if (!cursor.step) return;
 +    auto *block = allocate();
 +    if (!block) return;
 +    for (auto &sample : block->data)
-+      sample = cursor.next(pcm, Frames);
++      sample = cursor.next(pcm, frames);
 +    transmit(block);
 +    release(block);
 +  }
@@ -1001,7 +1024,7 @@ index 0000000..fedca59
 +static const int16_t boom_pcm[] = {
 +#include "boom_pcm.inc"
 +};
-+static Pad::Player<sizeof(boom_pcm)/2, 22050> explosion(boom_pcm);
++static Pad::Player<sizeof(boom_pcm)/2, 22050> explosion(boom_pcm, 0);
 +#endif
 +static AudioMixer4 kick_mix;
 +#if __has_include("chirp_pcm.inc")
@@ -1009,7 +1032,7 @@ index 0000000..fedca59
 +static const int16_t chirp_pcm[] = {
 +#include "chirp_pcm.inc"
 +};
-+static Pad::Player<sizeof(chirp_pcm)/2, 32000> chirp(chirp_pcm);
++static Pad::Player<sizeof(chirp_pcm)/2, 32000> chirp(chirp_pcm, 1);
 +#endif
 diff --git a/brains2/apps/duo/pad_player.h b/brains2/apps/duo/pad_player.h
 new file mode 100644
@@ -1101,6 +1124,33 @@ index 0000000..81e1b76
 +        if (notes[from][i] == note) return notes[to][i];
 +    }
 +    return note;
++}
++}
+diff --git a/brains2/apps/duo/user_pads.h b/brains2/apps/duo/user_pads.h
+new file mode 100644
+index 0000000..1b2bd81
+--- /dev/null
++++ b/brains2/apps/duo/user_pads.h
+@@ -0,0 +1,21 @@
++#pragma once
++#include <stdint.h>
++
++// Room for the owner's own two Ocarina pad sounds.
++// The web installer fills in `frames` and `pcm` and may not change any other byte.
++// Everything here is only ever played as sound. A length that makes no sense
++// counts as empty, so bad contents can't stop the DUO from starting.
++namespace Pad {
++constexpr uint32_t UserFrames = 33075;  // 1.5 seconds at 22.05 kHz
++constexpr uint32_t UserRate = 22050;
++struct UserPads {
++  char tag[16];
++  uint32_t frames[2];
++  int16_t pcm[2][UserFrames];
++};
++static_assert(sizeof(UserPads) == 16 + 8 + 4 * UserFrames, "the installer relies on this layout");
++
++inline bool usable(uint32_t frames) {
++  return frames >= 64 && frames <= UserFrames;
 +}
 +}
 diff --git a/brains2/apps/duo/voice_controls.h b/brains2/apps/duo/voice_controls.h
@@ -1359,11 +1409,12 @@ index 0633ead..1fe7c38 100644
 +endif()
 diff --git a/shared/duo/test/firmware/boom_test.cpp b/shared/duo/test/firmware/boom_test.cpp
 new file mode 100644
-index 0000000..08e20e7
+index 0000000..6bed4a8
 --- /dev/null
 +++ b/shared/duo/test/firmware/boom_test.cpp
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,47 @@
 +#include "../../../../brains2/apps/duo/pad_player.h"
++#include "../../../../brains2/apps/duo/user_pads.h"
 +#include <cstdio>
 +#define CHECK(x) do { if (!(x)) { std::printf("line %d: %s\n", __LINE__, #x); return 1; } } while (0)
 +int main() {
@@ -1397,6 +1448,17 @@ index 0000000..08e20e7
 +  CHECK(cursor.phase == 98304);
 +  chirp.start(127, 32000);
 +  CHECK(chirp.step == 95109);
++  // An empty, erased, tiny or oversized slot falls back to the built-in sound.
++  const uint32_t broken[] = {0u, 63u, 33076u, 65536u, 0x80000000u, 0xffffffffu};
++  for (auto bad : broken) CHECK(!Pad::usable(bad));
++  CHECK(Pad::usable(64) && Pad::usable(33075));
++  // The longest sound at the highest pad position stays inside its slot.
++  static int16_t longest[Pad::UserFrames];
++  for (auto pad : pads) {
++    cursor.start(pad, Pad::UserRate);
++    uint32_t steps = 0;
++    while (cursor.step) { CHECK((cursor.phase >> 16) <= Pad::UserFrames + 2); cursor.next(longest, Pad::UserFrames); CHECK(++steps < 200000); }
++  }
 +}
 diff --git a/shared/duo/test/firmware/ensemble_test.cpp b/shared/duo/test/firmware/ensemble_test.cpp
 new file mode 100644

@@ -7,6 +7,46 @@ const {pathToFileURL}=require('node:url');
 const pageURL=name=>pathToFileURL(path.join(__dirname,'../docs',name+'.html')).href;
 const loader=process.argv[2];
 const errors=[];
+// A small WAV made of one tone, for the Sounds tab. Quiet seconds come first.
+const wav=(hz,seconds,{level=.5,quiet=0,rate=44100}={})=>{
+ const n=Math.round((seconds+quiet)*rate),b=Buffer.alloc(44+n*2);
+ b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);
+ b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);
+ for(let i=Math.round(quiet*rate);i<n;i++)b.writeInt16LE(Math.round(32767*level*Math.sin(2*Math.PI*hz*i/rate)),44+i*2);
+ return b
+};
+const give=(p,i,name,buffer)=>p.setInputFiles('#padCard'+i+' input[type=file]',{name,mimeType:'audio/wav',buffer});
+const padSays=(p,i,re)=>p.waitForFunction(([i,re])=>new RegExp(re).test(document.querySelector('#padCard'+i+' .padStatus').textContent),[i,re.source]);
+
+async function padTests(p){
+ await p.click('[data-tab=play]');await p.click('#ring button:nth-of-type(2)');
+ assert.equal(await p.textContent('#left'),'ZEureka');assert.equal(await p.textContent('#right'),'XYoo-bip');
+ await p.click('[data-tab=sounds]');
+ await give(p,0,'<b>Doorbell</b>.wav',wav(700,4,{quiet:1}));await padSays(p,0,/^Saved/);
+ let own=await p.evaluate(()=>({n:ownPads[0].pcm.length,name:ownPads[0].name,peak:Math.max(...ownPads[0].pcm),start:+document.querySelector('[data-trim=start]').value}));
+ assert.equal(own.name,'<b>Doorbell</b>');assert.equal(own.n,33075);assert(own.peak>5000&&own.peak<=22000);assert(own.start>.95&&own.start<1.01);
+ await p.fill('#padCard0 [data-trim=length]','0.5');assert.equal(await p.evaluate(()=>ownPads[0].pcm.length),11025);
+ // Bad files leave the pad alone.
+ const kept=await p.evaluate(()=>localStorage.getItem('odd.pad0'));
+ for(const [name,data,re] of [['song.txt',Buffer.from('not audio'),/can't read/],['quiet.wav',wav(700,1,{level:0}),/silent/],['tiny.wav',wav(700,.004),/too short/],['empty.wav',Buffer.alloc(0),/can't read/],['big.wav',Buffer.alloc(30e6+1),/too big/]]){
+  await give(p,0,name,data);await padSays(p,0,re);assert.equal(await p.evaluate(()=>localStorage.getItem('odd.pad0')),kept)
+ }
+ // Trimming still works on the last good sound, and a short clip stays short.
+ await give(p,1,'blip.wav',wav(1200,.2));await padSays(p,1,/^Saved/);assert(Math.abs(await p.evaluate(()=>ownPads[1].pcm.length)-4410)<150);
+ await p.reload();assert.equal(await p.textContent('#left'),'Z<b>Doorbell</b>');assert.equal(await p.textContent('#right'),'Xblip');
+ await p.keyboard.press('z');assert(await p.evaluate(()=>[...active.keys()].includes(10)&&cache.own0.length===11025));
+ await p.click('#ring button:nth-of-type(5)');assert.equal(await p.textContent('#left'),'ZBullfrog');await p.click('#ring button:nth-of-type(2)');
+ // Damaged saved sounds are ignored.
+ await p.evaluate(()=>{localStorage.setItem('odd.pad0','{"name":"x","data":"AAAA"}');localStorage.setItem('odd.pad1',JSON.stringify({name:'x',data:btoa('a'.repeat(200000))}))});
+ await p.reload();assert.deepEqual(await p.evaluate(()=>ownPads),[null,null]);assert.equal(await p.textContent('#left'),'ZEureka');
+ await p.click('[data-tab=sounds]');await give(p,0,'a.wav',wav(500,1));await padSays(p,0,/^Saved/);await p.click('#padCard0 [data-do=reset]');
+ assert.equal(await p.evaluate(()=>localStorage.getItem('odd.pad0')),null);assert.equal(await p.textContent('#padCard0 .padName'),'Eureka');
+ // The microphone, using Chrome's built-in test beeps.
+ await p.click('#padCard1 [data-do=record]');await padSays(p,1,/^Recording/);await p.waitForTimeout(2200);await p.click('#padCard1 [data-do=record]');
+ await padSays(p,1,/^Saved/);assert(await p.evaluate(()=>ownPads[1].pcm.length>2000));
+ await p.evaluate(()=>localStorage.clear());await p.reload();
+ console.log('PASS own pad sounds: files, trim, bad files, saving, damage, reset and microphone')
+}
 
 async function installTests(p){
  await p.addInitScript({path:path.join(__dirname,'fake_duo.js')});
@@ -23,11 +63,11 @@ async function installTests(p){
  const first=()=>p.click('#actions button:first-child');
  const status=()=>p.textContent('#status');
  const says=text=>p.waitForFunction(t=>document.querySelector('#status').textContent.includes(t),text);
- const checked=async()=>{
+ const checked=async(name)=>{
   await first();
   // An install goes straight to the risk questions. A restore waits for its button.
   await p.waitForFunction(()=>/check passed/.test(document.querySelector('#status').textContent));
-  if(!await p.locator('#dialog').evaluate(d=>d.open))await first();
+  if(!await p.locator('#dialog').evaluate(d=>d.open))await (name?p.getByText(name,{exact:true}).click():first());
   if(await p.locator('#printed').count()){
    await p.fill('#printed','4999');
    for(const c of await p.locator('#form input[type=checkbox]').all())await c.check();
@@ -85,11 +125,38 @@ async function installTests(p){
  await p.waitForFunction(()=>/check passed/.test(document.querySelector('#status').textContent));
  // Someone slow enough to use up the click, who also closes the first list.
  await p.evaluate(()=>{fake.slow=5500;fake.cancel=1});
- await first();await p.check('#form input[type=checkbox]');await p.click('#yes');
+ await p.getByText('Restore Dato 2.3.0-rc1',{exact:true}).click();await p.check('#form input[type=checkbox]');await p.click('#yes');
  await p.getByText('Connect to my DUO',{exact:true}).click();
  await p.getByText('Connect one more time',{exact:true}).click();
  await done();assert.match(await status(),/2.3.0-rc1/);
  await p.evaluate(()=>fake.slow=0);
+ // Own pad sounds: only the reserved space may differ, and the DUO can still be changed again or restored.
+ await p.click('[data-tab=sounds]');await give(p,0,'dog.wav',wav(600,3));await padSays(p,0,/^Saved/);await give(p,1,'cat.wav',wav(900,.3));await padSays(p,1,/^Saved/);
+ await p.click('#toInstall');assert.match(await p.textContent('#padsLine'),/left "dog", right "cat"/);
+ const agree=async()=>{await p.waitForSelector('#printed');assert.match(await p.textContent('#dialog p'),/Pads to install/);await p.fill('#printed','6001');for(const c of await p.locator('#form input[type=checkbox]').all())await c.check();await p.click('#yes');await p.waitForSelector('#printed',{state:'detached'})};
+ const flashed=()=>p.evaluate(async()=>{
+  const clean=await firmware('install'),{at,frames}=images.install.pads,m=fake.memory,v=new DataView(m.buffer);let outside=0;
+  for(let i=0;i<clean.length;i++)if(m[i]!==clean[i]&&(i<at||i>=at+8+4*frames))outside++;
+  const count=[0,1].map(i=>v.getUint32(at+i*4,true));
+  return {size:m.length===clean.length,outside,count,sound:[0,1].every(i=>!ownPads[i]||ownPads[i].pcm.every((s,k)=>v.getInt16(at+8+(i*frames+k)*2,true)===s))}
+ });
+ await p.getByText('Check again',{exact:true}).click();await agree();await done();
+ let f=await flashed();assert(f.size&&f.sound);assert.equal(f.outside,0);assert.equal(f.count[0],33075);assert(f.count[1]>6000&&f.count[1]<7000);
+ await p.click('[data-tab=sounds]');await p.click('#padCard0 [data-do=reset]');await p.click('#toInstall');
+ await p.getByText('Check again',{exact:true}).click();await says('check passed');
+ await p.getByText('Put my sounds on this DUO',{exact:true}).click();await agree();await done();
+ f=await flashed();assert.equal(f.outside,0);assert.equal(f.count[0],0);assert(f.count[1]>6000&&f.sound);
+ // A sound with an impossible length never reaches the DUO.
+ for(const n of [10,33076]){
+  await p.getByText('Check again',{exact:true}).click();await says('check passed');
+  await p.evaluate(n=>{window.goodPad=ownPads[1];ownPads[1]={name:'bad',pcm:new Int16Array(n)};window.asked=fake.memory.slice()},n);
+  await p.getByText('Put my sounds on this DUO',{exact:true}).click();await agree();await says('wrong length');
+  assert(await p.evaluate(()=>{ownPads[1]=goodPad;return fake.stage==='duo'&&same(asked,fake.memory)}));
+  await p.getByText('Check my DUO',{exact:true}).click();await says('check passed')
+ }
+ await p.getByText('Restore Dato 2.3.0-rc1',{exact:true}).click();await p.check('#form input[type=checkbox]');await p.click('#yes');await p.waitForFunction(()=>!document.querySelector('#install progress').hidden);
+ await done();assert.match(await status(),/2.3.0-rc1/);assert(await p.evaluate(async()=>same(fake.memory,await firmware('restore'))));
+ console.log('PASS own pad sounds on a pretend DUO: install, change, impossible lengths and restore');
  console.log('PASS browser installer guards, simulated write, byte comparison, restart, restore');
  await p.evaluate(()=>fake.mode='corrupt');
  await p.click('#actions button:last-child');
@@ -112,6 +179,7 @@ async function playerTests(p){
  const calls=[];
  await p.route(/^https?:/,r=>{calls.push(r.request().url());return r.abort()});
  await p.goto(pageURL('play'));
+ await padTests(p);
  const code=()=>p.inputValue('#myCode');
  const original=await code();
  // Each browser voice should produce a measurable signal before the mixer output.
@@ -215,7 +283,7 @@ async function playerTests(p){
  await p.reload();await p.click('[data-tab=songs]');assert.equal(await p.textContent('#songCount'),'15 / 15 learned');
  for(const width of [320,390,768,1280]){
   await p.setViewportSize({width,height:840});
-  for(const tab of ['play','songs','guide']){
+  for(const tab of ['play','songs','guide','sounds']){
    await p.click('[data-tab='+tab+']');
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+tab)
   }
@@ -228,13 +296,13 @@ async function playerTests(p){
 }
 
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
  try{
   for(const test of [playerTests,installTests]){
    const p=await browser.newPage();
    p.setDefaultTimeout(16000);
    p.on('pageerror',e=>{console.error(e);errors.push(e)});
-   try{await test(p)}catch(e){console.error(await p.locator('#status').allTextContents());throw e}
+   try{await test(p)}catch(e){console.error(await p.locator('#status,.padStatus').allTextContents());throw e}
    await p.close()
   }
   assert.deepEqual(errors,[])

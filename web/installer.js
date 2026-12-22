@@ -7,7 +7,7 @@ const promises={
 function risk(action,cb){
  // Whatever does the writing repeats every one of these checks first.
  const install=action==='install',form=$('#form');
- modal(install?'Last chance to turn back':action==='rescue'?'Rescue your DUO?':'Restore Dato 2.3.0-rc1?',install?'This replaces the firmware on your DUO. It is unofficial, and it has only been installed and played on one real DUO. Answer honestly. A wrong answer here can break your instrument.':action==='rescue'?'This writes Dato 2.3.0-rc1 to a DUO that stopped partway through an update. That has never been tested on a real DUO, and it might not work. Never use it on a DUO that came with 2.4.0 or newer.':'This erases OpenDatoDuo and writes Dato 2.3.0-rc1. Restoring has not been tested on a real DUO yet. Save any pattern first.',install?'Install at my own risk':action==='rescue'?'Rescue at my own risk':'Restore at my own risk',()=>cb(answers()));
+ modal(install?'Last chance to turn back':action==='rescue'?'Rescue your DUO?':'Restore Dato 2.3.0-rc1?',install?'This replaces the firmware on your DUO. It is unofficial, and it has only been installed and played on one real DUO. Answer honestly. A wrong answer here can break your instrument. '+(local?'':padsText()):action==='rescue'?'This writes Dato 2.3.0-rc1 to a DUO that stopped partway through an update. That has never been tested on a real DUO, and it might not work. Never use it on a DUO that came with 2.4.0 or newer.':'This erases OpenDatoDuo and writes Dato 2.3.0-rc1. Going back has worked on one real DUO, but it might not work on yours. Save any pattern first.',install?'Install at my own risk':action==='rescue'?'Rescue at my own risk':'Restore at my own risk',()=>cb(answers()));
  dialog.classList.add('risk');form.hidden=false;
  form.innerHTML=(install?'<label class="serial">Serial number printed on your DUO (5000 or higher)<input id="printed" inputmode="numeric" autocomplete="off" maxlength="6"></label>':'')+(install?['hardware','damage','warranty']:action==='rescue'?['same','damage']:['damage']).map(k=>'<label><input type="checkbox" name="'+k+'"><span>'+promises[k]+'</span></label>').join('');
  const answers=()=>({printed_serial:install?$('#printed').value.trim():'',...Object.fromEntries([...form.querySelectorAll('[type=checkbox]')].map(b=>[b.name,b.checked]))});
@@ -71,6 +71,22 @@ async function firmware(kind){
  const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
  return verified(kind,new Uint8Array(await new Response(stream).arrayBuffer()))
 }
+// The owner's pad sounds go into one reserved space. With that space blanked again,
+// the image must still match the release, so no other byte can have changed.
+function blanked(bytes,pads){return pads?bytes.slice().fill(0,pads.at,pads.at+8+4*pads.frames):bytes}
+async function withPads(image){
+ const {pads,sha256}=images.install,own=ownPads.map(p=>p?.pcm);
+ if(!own.some(Boolean))return image;
+ const out=image.slice(),v=new DataView(out.buffer);
+ own.forEach((pcm,i)=>{
+  if(!pcm)return;
+  if(pcm.length<64||pcm.length>pads.frames)throw new Halt('A pad sound has the wrong length. Nothing was written.');
+  v.setUint32(pads.at+i*4,pcm.length,true);
+  pcm.forEach((s,k)=>v.setInt16(pads.at+8+(i*pads.frames+k)*2,s,true))
+ });
+ if(out.length!==image.length||await digest(blanked(out,pads))!==sha256)throw new Halt('Your sounds did not fit safely. Nothing was written.');
+ return out
+}
 async function loader(){
  let bytes;
  try{
@@ -96,8 +112,11 @@ async function identify(usb){
 }
 // Every firmware this page knows, and where a DUO running it may go next.
 const releases=[images.restore,images.install,...images.older];
-const paths=r=>r===images.restore?['install']:r===images.install?['restore']:['install','restore'];
-const verb=(action,from)=>action==='restore'?'Restore Dato 2.3.0-rc1':images.older.includes(from)?'Update OpenDatoDuo':'Install OpenDatoDuo';
+const paths=r=>r===images.restore?['install']:['install','restore'];
+const verb=(action,from)=>action==='restore'?'Restore Dato 2.3.0-rc1':images.older.includes(from)?'Update OpenDatoDuo':from===images.install?ownPads.some(Boolean)?'Put my sounds on this DUO':'Install it again':'Install OpenDatoDuo';
+const padsText=()=>ownPads.some(Boolean)?'Pads to install: '+[0,1].map(i=>(i?'right ':'left ')+'"'+padName(i)+'"').join(', ')+'.':'Pads to install: the originals, '+padName(0)+' and '+padName(1)+'.';
+window.showPads=()=>$('#padsLine').textContent=local?'This local installer always uses the original pad sounds.':padsText();
+$('#toInstall').onclick=()=>tab('install');
 function options(unit){
  if(!unit.serial||!unit.board)throw new Halt('Stop. This is not a verified Brains 2.1 DUO.');
  if(unit.board!==BOARD)throw new Halt(unit.board.startsWith('DUO_BRAINS_2.')?'Stop. This DUO reports Brains '+unit.board.split('_').pop()+'. OpenDatoDuo is only for Brains 2.1. Do not downgrade it to get past this check.':'Stop. This is not a verified Brains 2.1 DUO.');
@@ -189,7 +208,7 @@ class FlashTool{
    all.set(await this.fetch(i,Math.min(this.packet,all.length-i)),i);
    report('Checking the firmware on your DUO',30+4*i/all.length)
   }
-  for(const r of allowed)if(await digest(all.subarray(0,r.size))===r.sha256)return r
+  for(const r of allowed)if(await digest(blanked(all.subarray(0,r.size),r.pads))===r.sha256)return r
  }
  async fetch(offset,count){
   const got=new Uint8Array(count);
@@ -349,10 +368,11 @@ async function begin(action,answers,kit,unit,usb){
  if(no)return home('Not started',no);
  if(running)return;
  running=true;
- let erased=false,left=false,link,wake;
+ let erased=false,left=false,link,wake,image;
  const flow={over:false};
  try{
   show(action==='install'?'Installing OpenDatoDuo':'Restoring Dato 2.3.0-rc1','Checking the firmware files',KEEP,2);
+  image=action==='install'?await withPads(kit.install):kit.restore;
   navigator.wakeLock?.request('screen').then(w=>{if(flow.over)w.release();else wake=w}).catch(()=>{});
   let device;
   if(action==='rescue'){
@@ -383,11 +403,11 @@ async function begin(action,answers,kit,unit,usb){
    const from=await tool.installed(releases.filter(r=>paths(r).includes(action)),report);
    if(!from){
     await tool.restart();
-    throw new Halt(action==='install'?'This DUO is not running an exact copy of Dato 2.3.0-rc1 or an earlier OpenDatoDuo.':'This DUO is not running an exact copy of OpenDatoDuo.')
+    throw new Halt(action==='install'?'This DUO is not running an exact copy of Dato 2.3.0-rc1 or OpenDatoDuo.':'This DUO is not running an exact copy of OpenDatoDuo.')
    }
   }
   erased=true;
-  await tool.write(kit[action==='install'?'install':'restore'],report);
+  await tool.write(image,report);
   await link.close();link=null;
   report('Waiting for your DUO to come back',97);
   const now=await confirmRestart(action,unit);
@@ -403,4 +423,5 @@ async function begin(action,answers,kit,unit,usb){
   else home(explain(e),'Nothing was changed.')
  }finally{running=false;flow.over=true;try{await wake?.release()}catch{}}
 }
+showPads();
 if(local){tab('install');api('status')}else{tab('play');home()}

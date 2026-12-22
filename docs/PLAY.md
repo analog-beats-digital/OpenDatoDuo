@@ -66,6 +66,12 @@ Arcade is the odd one out. Its Wave slider thins the pulse and then brings in th
 
 The numbers are semitones. This works on voices 2 to 8. If a pad feels backwards on your DUO, please [open an issue](https://github.com/analog-beats-digital/OpenDatoDuo/issues). The right pad's direction was set by feel on a single unit.
 
+## Put your own sounds on the pads
+
+Open the web app's **Sounds** tab to swap the Ocarina's two pads, Eureka and Yoo-bip, for noises of your own. Choose an audio file or record one, then trim it to 1.5 seconds or less. It plays on the page right away. To hear it on the DUO, install again from the **Install** tab. That replaces the whole firmware, with the same risks as the first time. Your own sounds haven't been confirmed on a real DUO yet.
+
+Please only use sounds you made or have permission to use. They stay in your browser and nothing is uploaded.
+
 ## Same fingers, new creature
 
 Ocarina, Crystal Harp, Frog Choir and Woodland Flute share the same keys, so a tune you learn on one works on all four. The first five keys play D, F, A, B and high D. More tunes are in the [songbook](SONGBOOK.md).

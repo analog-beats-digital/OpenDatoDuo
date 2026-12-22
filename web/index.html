@@ -84,7 +84,7 @@ section[hidden],[hidden]{display:none!important}
 __STYLES__
 </style></head>
 <body><!--hardware--><div class="strip">Unofficial fan firmware. Installing it can break your DUO and may void your warranty. <a role="button" tabindex="0" id="why">Read why</a></div><!--/hardware-->
-<header><div class="brand"><canvas data-art="ocarina"></canvas>OpenDatoDuo</div><nav><button data-tab="play">Play</button><button data-tab="songs">Songs</button><button data-tab="guide">Guide</button><!--hardware--><button data-tab="install">Install</button><!--/hardware--></nav><div class="seeds" aria-hidden="true"><canvas data-art="seed"></canvas><canvas data-art="seed"></canvas><canvas data-art="seed"></canvas></div></header>
+<header><div class="brand"><canvas data-art="ocarina"></canvas>OpenDatoDuo</div><nav><button data-tab="play">Play</button><button data-tab="songs">Songs</button><button data-tab="guide">Guide</button><button data-tab="sounds">Sounds</button><!--hardware--><button data-tab="install">Install</button><!--/hardware--></nav><div class="seeds" aria-hidden="true"><canvas data-art="seed"></canvas><canvas data-art="seed"></canvas><canvas data-art="seed"></canvas></div></header>
 <main>
 <section id="play">
 <div class="split intro"><div><h1>Eight voices. One DUO.</h1><p>Choose a color and play the keys. No instrument required.</p></div><div class="loopButtons"><button class="primary" id="demo">Play a loop</button><button id="editLoop">Edit loop ↓</button></div></div>
@@ -102,10 +102,31 @@ __STUDIO__
 <div class="slideBox"><label>Detune <input type="range" data-slide="detune" min="0" max="1023" value="512" aria-label="Practice Detune"></label><label>Wave <input type="range" data-slide="wave" min="0" max="1023" value="512" aria-label="Practice Wave"></label></div>
 <div class="toolbar"><button class="primary" id="bendHear">Hear it</button><button class="secondary" id="bendHold" aria-pressed="false">Hold the note</button><button class="mini" id="bendSong"></button></div><p id="bendReadout" role="status"></p></article>
 <h2 class="meet">The eight voices</h2><div class="guide" id="cards"></div><p>Try keys 1, 2, 5 on Ocarina, Crystal Harp, Frog Choir and Woodland Flute. They share the same fingering. Start with all controls centered and the volume low.</p></section>
+<section id="sounds" hidden>
+ <div class="intro"><h1>Your own sounds.</h1><p>Swap the Ocarina's two pads for noises of your own. A doorbell, a dog, your best burp. Up to 1.5 seconds each.</p></div>
+ <div class="grid">
+ <article class="card padCard" id="padCard0"><small>Left pad</small><h2 class="padName"></h2>
+  <canvas width="320" height="72" aria-hidden="true"></canvas>
+  <div class="toolbar"><button class="primary" data-do="hear">Hear it</button><button class="secondary" data-do="file">Choose a file</button><button class="secondary" data-do="record" aria-pressed="false">Record</button><input type="file" accept="audio/*" aria-label="Left pad sound file" hidden></div>
+  <div class="trim" hidden><label>Start <input type="range" data-trim="start" min="0" max="1" step="0.01" value="0" aria-label="Left pad start"><output data-out="start"></output></label><label>Length <input type="range" data-trim="length" min="0.05" max="1.5" step="0.01" value="1.5" aria-label="Left pad length"><output data-out="length"></output></label></div>
+  <p class="padStatus" role="status">This is the original, made for OpenDatoDuo.</p>
+  <button class="mini" data-do="reset" hidden>Back to the original</button>
+ </article>
+ <article class="card padCard" id="padCard1"><small>Right pad</small><h2 class="padName"></h2>
+  <canvas width="320" height="72" aria-hidden="true"></canvas>
+  <div class="toolbar"><button class="primary" data-do="hear">Hear it</button><button class="secondary" data-do="file">Choose a file</button><button class="secondary" data-do="record" aria-pressed="false">Record</button><input type="file" accept="audio/*" aria-label="Right pad sound file" hidden></div>
+  <div class="trim" hidden><label>Start <input type="range" data-trim="start" min="0" max="1" step="0.01" value="0" aria-label="Right pad start"><output data-out="start"></output></label><label>Length <input type="range" data-trim="length" min="0.05" max="1.5" step="0.01" value="1.5" aria-label="Right pad length"><output data-out="length"></output></label></div>
+  <p class="padStatus" role="status">This is the original, made for OpenDatoDuo.</p>
+  <button class="mini" data-do="reset" hidden>Back to the original</button>
+ </article>
+ </div>
+ <p>Please only use sounds you made or have permission to use. They stay in this browser and nothing is uploaded. Keep your original files, because clearing browser data removes them.</p>
+ <!--hardware--><p>They play right away on this page. To put them on your DUO, install again. That replaces the whole firmware, with the same risks as the first time. Your own sounds haven't been confirmed on a real DUO yet.</p><div class="toolbar"><button class="primary" id="toInstall">Put them on my DUO</button></div><!--/hardware-->
+</section>
 <!--hardware--><section id="install" hidden>
-<div class="intro"><h1>Install on a DUO.</h1><p>Experimental alpha 0.1.0-alpha.3, for Brains 2.1 boards only</p></div>
-<article class="card warn"><h2>Hold your frogs! Read this first.</h2><ul><li><strong>It could permanently break your DUO.</strong> This firmware has only been installed and played on one real DUO. Restoring and installing from Windows haven't been tested on a real DUO, and might not work.</li><li><strong>It may void your warranty.</strong> Dato didn't make, test or approve this, and won't support it.</li><li><strong>The wrong hardware is a hard stop.</strong> You need serial number 5000 or higher and a Brains 2.1 board that is on Dato 2.3.0-rc1. Brains 2.2 and 2.3 have a different speaker amp.</li><li><strong>Never downgrade a DUO that has run 2.4.0 or newer.</strong> That can hide the wrong hardware from the installer.</li></ul><p>All the risk is yours. Not sure? Stay in the Play tab. It can't touch your DUO.</p></article>
-<div class="grid"><article class="card"><small id="mode"></small><h2 id="status" role="status"></h2><p id="detail"></p><progress hidden max="100" value="0"></progress><div id="actions" class="actions"></div></article>
+<div class="intro"><h1>Install on a DUO.</h1><p>Experimental alpha 0.1.0-alpha.4, for Brains 2.1 boards only</p></div>
+<article class="card warn"><h2>Hold your frogs! Read this first.</h2><ul><li><strong>It could permanently break your DUO.</strong> This firmware has only been installed and played on one real DUO. Dato's firmware has been put back on that same DUO, but that might not work on yours. Installing from Windows hasn't been tested on a real DUO.</li><li><strong>It may void your warranty.</strong> Dato didn't make, test or approve this, and won't support it.</li><li><strong>The wrong hardware is a hard stop.</strong> You need serial number 5000 or higher and a Brains 2.1 board that is on Dato 2.3.0-rc1. Brains 2.2 and 2.3 have a different speaker amp.</li><li><strong>Never downgrade a DUO that has run 2.4.0 or newer.</strong> That can hide the wrong hardware from the installer.</li></ul><p>All the risk is yours. Not sure? Stay in the Play tab. It can't touch your DUO.</p></article>
+<div class="grid"><article class="card"><small id="mode"></small><h2 id="status" role="status"></h2><p id="detail"></p><progress hidden max="100" value="0"></progress><p id="padsLine"></p><div id="actions" class="actions"></div></article>
 <article class="card"><h3>Before you connect</h3><ol><li>Open this file in Chrome or Edge on a Mac or Windows PC. Allow the browser to use USB and MIDI devices when it asks.</li><li>Find the serial number printed on your DUO. You'll need to type it in.</li><li>Connect one DUO with a USB data cable. Save your pattern and close other MIDI apps.</li><li>Partway through, the DUO turns into a new USB device, twice. Each time your browser shows a list. Pick the only device in it and choose Connect.</li><li>Keep this tab open, the computer awake and the DUO connected until it says Done.</li></ol></article></div>
 <p>Everything runs in this page, on this computer. The only download is Dato's small USB loader, from Dato's own GitHub page. The serial number you type is checked, then forgotten.</p>
 </section><!--/hardware-->
@@ -117,6 +138,7 @@ const clips=__SAMPLES__,art=__ART__,images=__IMAGES__;
 </script><script>
 __SLIDERS__
 __PLAYER__
+__PADS__
 __LESSONS__
 </script><script>
 __INSTALLER__

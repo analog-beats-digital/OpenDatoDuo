@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 const melody=[62,65,69,71,74,76,77,79,81,83], codes='asdfghjkl;';
 const voices=[
  ['Original DUO','#ff9b43','Pentatonic','Kick','Hi-hat','Two oscillators','Try Detune for a wider interval. The browser approximates the original synth.',[49,51,54,56,58,61,63,66,68,70],'kick','hat'],
- ['Ocarina','#5cafff','D · Five + five','Boom','Chirp','Breathy and round','Hold a key for gentle vibrato. Then bend it with Detune. The middle is in tune. Try the red, yellow and pink keys.',melody,'boom','chirp'],
+ ['Ocarina','#5cafff','D · Five + five','Eureka','Yoo-bip','Breathy and round','Hold a key for gentle vibrato. Then bend it with Detune. The middle is in tune. Try the red, yellow and pink keys.',melody,'boom','chirp'],
  ['Crystal Harp','#bc95ff','D · Five + five','Sparkle','Chime','Glassy plucks','Move Detune for a deep harp or a sparkling one. Try alternating the low and high D keys.',melody,'sparkle','chime'],
  ['Arcade','#ff6660','A minor','Blast','Coin','Pulse and pixels','Push Wave past two thirds to blend in Robot. Keep it centered for the classic pulse sound.',[57,59,60,62,64,65,67,69,71,72],'blast','coin'],
  ['Frog Choir','#b0e447','D · Five + five','Bullfrog','Cricket','Croaks in harmony','Tap short notes. Move Detune to hear more of the pond, or Release to keep them croaking.',melody,'croak','cricket'],
@@ -57,7 +57,21 @@ function draw(){
  }
  $('.lcd').classList.toggle('sing',active.size>0);frame=active.size&&!$('#play').hidden?requestAnimationFrame(draw):0
 }
+// The Ocarina's pads can play the owner's sounds. pads.js fills these in.
+const ownPads=[null,null];
+const padId=i=>ownPads[i]?'own'+i:voices[1][8+i];
+const padName=i=>ownPads[i]?.name||voices[1][3+i];
+function padLabels(){
+ for(const [i,id,key] of [[0,'#left','Z'],[1,'#right','X']]){
+  const b=document.createElement('b');b.textContent=key;$(id).replaceChildren(b,selected===1?padName(i):voices[selected][3+i])
+ }
+}
 function pcm(id){
+ if(!cache[id]&&id.startsWith('own')){
+  const own=ownPads[+id[3]].pcm,b=ctx.createBuffer(1,own.length,22050),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=own[i]/32768;
+  cache[id]=b
+ }
  if(!cache[id]){
   const raw=atob(clips[id]),b=ctx.createBuffer(1,raw.length/2,id==='chirp'?32000:22050),d=b.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=((raw.charCodeAt(i*2)|raw.charCodeAt(i*2+1)<<8)<<16>>16)/32768;
@@ -108,7 +122,7 @@ function play(k,ms=0,rate=1){
   n.tune(s)
  }
  if(pad){
-  const id=v[k-2];sample(id,rate);ms=pcm(id).duration*1000/rate;$('#pitch').textContent=v[k-7]
+  const id=selected===1?padId(k-10):v[k-2];sample(id,rate);ms=pcm(id).duration*1000/rate;$('#pitch').textContent=selected===1?padName(k-10):v[k-7]
  }else{
   const p=v[7][k],hz=freq(p);$('#pitch').textContent=label(p+([1,5].includes(selected)?12:0));
   switch(selected){
@@ -156,7 +170,7 @@ function stop(){clearTimeout(timer);timer=null;beat=0;studio?.halt();[...active.
 function select(i,audible=true){
  if(timer)[...active.keys()].forEach(end);else stop();selected=i;const v=voices[i];$('#num').textContent='0'+(i+1);
  $('.box').style.setProperty('--accent',v[1]);$('#name').textContent=v[0];paint($('#face'),faces[i]);$('#scale').textContent=v[2];
- $('#hint').textContent=v[6];$('#left').innerHTML='<b>Z</b>'+v[3];$('#right').innerHTML='<b>X</b>'+v[4];
+ $('#hint').textContent=v[6];padLabels();
  for(const parent of ['#list','#ring'])all(parent+' button').forEach((el,j)=>{el.classList.toggle('selected',i===j);el.setAttribute('aria-pressed',i===j)});
  all('#keys button').forEach((b,k)=>{let note=label(v[7][k]+([1,5].includes(i)?12:0));b.querySelector('span').textContent=note;b.setAttribute('aria-label',note+' key '+(k+1))});
  $('#sliders').disabled=!i;$('#sliderTip').textContent=i?tips[i]:'These work on a real DUO. The browser version of Original DUO keeps them still.';

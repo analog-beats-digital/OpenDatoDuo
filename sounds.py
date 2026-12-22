@@ -79,10 +79,36 @@ for name,hz in zip(('D','F','A','B','D2'),(293.665,349.228,440,493.883,587.33)):
     phi=np.arange(frames)/frames
     phase=73*phi+.013*sin(phi)
     add('flute'+name,sin(phase)+.23*sin(2*phase)+.07*sin(3*phase)+.017*noise(phi),True)
-t=time(.52)
-add('boom',tone(58+260*np.exp(-t*40))*np.exp(-t*7)+np.convolve(noise(t),np.ones(6)/4,'same')*np.exp(-t*8))
-t=time(.275*22050/32000)
-add('chirp',(tone(560+450*sin(t*2.8))+.45*tone(1120+900*sin(t*2.8)))*np.sin(np.pi*t/t[-1])**2)
+# The two Ocarina pads. Both files keep the names the firmware looks for.
+# Left, "Eureka": a pop, then four glassy notes that skip up, sag and leap.
+# Mostly above 500 Hz, because that is what the DUO's small speaker can play.
+t=time(1.05)
+def glass(offset,f,d,level):
+    body=burst(t,offset,f,d)+.32*burst(t,offset,2.01*f,d*.6)+.16*burst(t,offset,4.1*f,d*.22)
+    return level*body
+eureka=.55*tone(210+700*np.exp(-t*55))*np.exp(-t*45)
+for offset,f,d,level in [(.0,587.33,.11,.8),(.085,987.77,.10,.8),(.215,880,.12,.75),(.40,1318.51,.27,1)]:
+    eureka+=glass(offset,f,d,level)
+eureka+=.22*burst(t,.40,2637,.3)*(.5+.5*sin(13*(t-.4)))
+add('boom',eureka)
+# Right, "Yoo-bip": Toot the snail calling. A small mouth slides from "ee" to
+# "oo", shuts for a moment, then pops open on a higher, shorter "bip".
+# It plays back at 32 kHz, so it is written in that time.
+t=np.arange(round(.36*32000))/32000
+def ramp(a,b):
+    return np.clip((t-a)/(b-a),0,1)
+second=t>=.225
+pitch=np.where(second,1010-190*ramp(.225,.33),720-190*ramp(.02,.17)**1.3)
+front=np.where(second,3300,3500-2150*ramp(.0,.13))
+mouth=np.where(second,620,470+120*ramp(.03,.12))
+open_=np.where(second,ramp(.225,.231)*np.exp(-np.maximum(t-.27,0)*30),ramp(0,.02)*(1-ramp(.15,.185)))
+cycles=np.cumsum(pitch)/32000
+call=np.zeros_like(t)
+for k in range(1,13):
+    hz=k*pitch
+    voice=1.0*np.exp(-((hz-mouth)/330)**2)+.62*np.exp(-((hz-front)/420)**2)+.16*np.exp(-((hz-5200)/700)**2)+.05
+    call+=voice/k**.35*sin(k*cycles)*(hz<14000)
+add('chirp',call*open_)
 folder=root/'brains2/apps/duo'
 def write(x,file):
     for i in range(0,len(x),24):

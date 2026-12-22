@@ -33,7 +33,23 @@ const path=require('node:path');const loader=process.argv[2];
  for(const [n,at] of [['first',0],['version text',79750],['last',83191]])await run('refuses firmware differing in one byte ('+n+')',null,async h=>{
   await h.p.evaluate(at=>fake.memory[at]^=1,at);await h.go('Install OpenDatoDuo');await h.connect();await h.end();
   assert.match(await h.status(),/not running an exact copy of Dato/);await clean(h);await h.p.waitForFunction(()=>fake.stage==='duo')});
- await run('refuses install over OpenDatoDuo',null,async h=>{await h.flash('install');await h.go('Install OpenDatoDuo');await h.connect();await h.end();assert.match(await h.status(),/not running/);await clean(h)});
+ // Put sounds in the reserved space of the pretend DUO's flash, as a working DUO would hold them.
+ const sounds=h=>h.p.evaluate(()=>{const {at,frames}=images.install.pads,v=new DataView(fake.memory.buffer);v.setUint32(at,frames,true);v.setUint32(at+4,500,true);for(let i=at+8;i<at+8+4*frames;i++)fake.memory[i]=i*7});
+ for(const which of ['Install OpenDatoDuo','Restore Dato 2.3.0-rc1'])await run('accepts a DUO that holds custom sounds: '+which,null,async h=>{
+  await h.flash('install');await sounds(h);await h.go(which);await h.end();assert.match(await h.status(),/Verified on restart/);assert.equal((await h.w()).erases,1);
+  if(/^Install/.test(which))assert(await h.p.evaluate(async()=>{const i=await firmware('install');return same(fake.memory.subarray(0,i.length),i)}))});
+ for(const [where,shift] of [['before','-1'],['after','size']])await run('refuses one changed byte just '+where+' the custom sounds',null,async h=>{
+  await h.flash('install');await sounds(h);await h.p.evaluate(s=>{const {at,frames}=images.install.pads;fake.memory[s==='size'?at+8+4*frames:at-1]^=1},shift);
+  await h.go('Install OpenDatoDuo');await h.end();assert.match(await h.status(),/not running/);await clean(h);await h.p.waitForFunction(()=>fake.stage==='duo')});
+ await run('writes own pad sounds, then rescues a stopped one',null,async h=>{
+  await h.p.evaluate(()=>{ownPads[0]={name:'x',pcm:Int16Array.from({length:33075},(_,i)=>i-16000)}});
+  await h.go('Install OpenDatoDuo');await h.end();assert.match(await h.status(),/Verified on restart.*alpha/);
+  assert(await h.p.evaluate(async()=>same(fake.memory,await withPads(await firmware('install')))&&await digest(blanked(fake.memory,images.install.pads))===images.install.sha256));
+  await h.p.evaluate(()=>{const t=setInterval(()=>{if(win.erases>1){fake.mode='unplug';clearInterval(t)}},1)});
+  await h.btn('Check again');await h.start('Install OpenDatoDuo');await h.end();assert.match(await h.status(),/did not finish/);
+  await h.p.evaluate(()=>{fake.mode='ok';if(fake.stage==='gone')fake.go('rom')});
+  await h.btn('Rescue my DUO');for(const c of await h.p.locator('#form input[type=checkbox]').all())await c.check();await h.p.click('#yes');
+  await h.end();assert.match(await h.status(),/Verified on restart.*2\.3\.0-rc1/)});
  await run('refuses restore over stock',null,async h=>{await h.go('Restore Dato 2.3.0-rc1');await h.connect();await h.end();assert.match(await h.status(),/not running an exact copy of OpenDatoDuo/);await clean(h)});
  for(const which of ['Install OpenDatoDuo','Restore Dato 2.3.0-rc1'])await run('older release: '+which,null,async h=>{
   await h.p.evaluate(async()=>{const old=(await firmware('install')).slice(0,900000);old[500]^=1;Object.assign(images.older[0],{size:old.length,sha256:await digest(old)});fake.memory.set(old)});
