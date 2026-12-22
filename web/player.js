@@ -23,13 +23,13 @@ function paint(c,name,skip=''){
 function sprite(name){return paint(document.createElement('canvas'),name)}
 function backdrop(){
  const scale=5,f=document.createElement('canvas'),g=f.getContext('2d');f.width=240;f.height=24;
- for(const [name,x,y] of [['tree',4,4],['tree',22,8],['mushroom',42,13],['tree',88,6],['frog',122,8],['tree',160,3],['tree',178,8],['mushroom',214,13]])g.drawImage(sprite(name),x,y);
- for(let x=0;x<240;x++){g.fillStyle=art.ink[x*5%8<5?'g':'G'];g.fillRect(x,19,1,1);g.fillStyle=art.ink.G;g.fillRect(x,20,1,1);g.fillStyle=art.ink[(x>>2)%3?'M':'m'];g.fillRect(x,21,1,3)}
+ for(const [name,x,y] of [['slidertree',6,6],['knob',24,8],['slidertree',44,6],['seed',70,12],['slidertree',92,6],['frog',120,6],['knob',150,8],['slidertree',172,6],['seed',192,12],['knob',214,8]])g.drawImage(sprite(name),x,y);
+ for(let x=0;x<240;x++){g.fillStyle=x%5===4?art.ink.k:color[(x/5|0)%5];g.fillRect(x,19,1,2);g.fillStyle=art.ink[x%5===4?'k':'v'];g.fillRect(x,21,1,3)}
  const big=document.createElement('canvas');big.width=240*scale;big.height=24*scale;const b=big.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(f,0,0,big.width,big.height);
  const s=document.createElement('canvas');s.width=420;s.height=360;const t=s.getContext('2d');let seed=7;
  const next=n=>(seed=(seed*1103515245+12345)%2147483648)%997*n/997|0;
  for(let i=0;i<34;i++){t.fillStyle=['#fffbe8','#a4d8ff','#ff8cc6','#ffd93b'][i%4];t.globalAlpha=.32;const d=i%5?2:4;t.fillRect(next(105)*4,next(90)*4,d,d)}
- document.body.style.setProperty('--forest','url('+big.toDataURL()+')');document.body.style.setProperty('--stars','url('+s.toDataURL()+')')
+ document.body.style.setProperty('--stage','url('+big.toDataURL()+')');document.body.style.setProperty('--stars','url('+s.toDataURL()+')')
 }
 function button(parent,text,click){
  const b=document.createElement('button');b.textContent=text;b.onclick=click;$(parent).appendChild(b);return b
@@ -162,7 +162,7 @@ function select(i,audible=true){
  $('#sliders').disabled=!i;$('#sliderTip').textContent=i?tips[i]:'These work on a real DUO. The browser version of Original DUO keeps them still.';
  studio?.display();if(audible&&!timer)play(0,300)
 }
-const tips=['','Detune: bend the note up to a whole tone, like the stick. Wave: vibrato or breath. Res: short plucks or a singing sweep.','Wave: shimmer or grit. Detune: a deep harp or more sparkle.','Wave: thinner pulse, then a robot. Detune: a deep partner or a wide shimmer.','Wave: gargle or growl. Detune: a whole pond. Long Release: they keep croaking.','Wave: flutter tongue or a breathy growl. Detune: a second flute.','Wave: slow tremble or grit. Detune: from choir to strings. Release: a huge hall.','Wave: purr or snarl. Detune: two cats arguing. Long Release: they keep meowing.'];
+const tips=['','Detune: bend the note up to a whole tone. Wave: vibrato or breath. Res: short plucks or a singing sweep.','Wave: shimmer or grit. Detune: a deep harp or more sparkle.','Wave: thinner pulse, then a robot. Detune: a deep partner or a wide shimmer.','Wave: gargle or growl. Detune: a whole pond. Long Release: they keep croaking.','Wave: flutter tongue or a breathy growl. Detune: a second flute.','Wave: slow tremble or grit. Detune: from choir to strings. Release: a huge hall.','Wave: purr or snarl. Detune: two cats arguing. Long Release: they keep meowing.'];
 for(const [id,name] of [['wave','Wave'],['freq','Freq'],['release','Release'],['detune','Detune'],['res','Res']]){
  const l=document.createElement('label'),r=document.createElement('input');
  Object.assign(r,{type:'range',min:0,max:1023,value:512,id:'k-'+id});l.append(name,r);$('#sliders').insertBefore(l,$('#center'));
@@ -216,4 +216,4 @@ function modal(title,msg,action,cb){
 }
 $('#cancel').onclick=()=>dialog.close();
 dialog.onclose=()=>{if(!dialog.open){$('#form').replaceChildren();$('#form').oninput=null;$('#yes').onclick=null}};
-$('#about').onclick=()=>modal('OpenDatoDuo','A free, unofficial project for the Dato DUO. Not affiliated with or supported by Dato or Nintendo. All sounds in this edition are synthesized. The browser approximates the hardware sound. Based on the MIT-licensed DUO firmware, copyright 2022 DATO. No account, tracking or paid features. The loop, tempo, stars and your own songs are saved only in this browser when storage is available.');
+$('#about').onclick=()=>modal('OpenDatoDuo','A free, unofficial project for the Dato DUO. Not affiliated with or supported by Dato or any game company. All sounds in this edition are synthesized. The browser approximates the hardware sound. Based on the MIT-licensed DUO firmware, copyright 2022 DATO. No account, tracking or paid features. The loop, tempo, stars and your own songs are saved only in this browser when storage is available.');

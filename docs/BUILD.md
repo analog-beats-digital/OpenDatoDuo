@@ -1,4 +1,4 @@
-<p align="center"><img src="art/forge.svg" width="100%" alt="The Forge. Build it yourself from source."></p>
+<p align="center"><img src="art/workshop.svg" width="100%" alt="The workshop. Build it yourself from source."></p>
 
 > [!CAUTION]
 > Firmware you build yourself is even riskier than the prebuilt image. It could permanently damage your DUO and may void your warranty. It's only for Brains 2.1 boards.
@@ -18,7 +18,7 @@
   `-- docs/
       |-- index.html     the full web app with installer
       |-- play.html      the offline Play Edition
-      `-- art/           pixel art, and the script that draws it
+      `-- art/           our creatures, and the script that draws them
 ```
 
 ## Build the firmware

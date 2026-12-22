@@ -1,22 +1,18 @@
-<p align="center"><img src="art/install.svg" width="100%" alt="Install. Slow is smooth, smooth is not bricked."></p>
+<p align="center"><img src="art/install.svg" width="100%" alt="Install. Go slow, keep the cable in, breathe."></p>
 
 > [!CAUTION]
 > **This can permanently damage your DUO and may void your warranty.** This firmware has only been installed and played on one real DUO. Installing from Windows and restoring haven't been tested on a real DUO, and might not work. Dato doesn't support this. Read the [disclaimer](../DISCLAIMER.md) first.
 
 ## Level 0: Can your DUO take this update?
 
-```text
-   +----------------------------------------------------------+
-   |  STOP if any answer is "no" or "I'm not sure".           |
-   |                                                          |
-   |  [ ] The serial number on my DUO is 5000 or higher       |
-   |  [ ] It has a Brains 2.1 board                           |
-   |  [ ] It runs Dato 2.3.0-rc1 right now                    |
-   |  [ ] As far as I know, it has never run 2.4.0 or newer   |
-   |  [ ] Its speaker works with the headphone jack empty     |
-   |  [ ] I can live with it if this DUO never works again    |
-   +----------------------------------------------------------+
-```
+**Stop if any answer is "no" or "I'm not sure".**
+
+- [ ] The serial number on my DUO is 5000 or higher
+- [ ] It has a Brains 2.1 board
+- [ ] It runs Dato 2.3.0-rc1 right now
+- [ ] As far as I know, it has never run 2.4.0 or newer
+- [ ] Its speaker works with the headphone jack empty
+- [ ] I can live with it if this DUO never works again
 
 | Check | Needed | Who checks it |
 | --- | --- | --- |
@@ -63,7 +59,7 @@ Already on an older OpenDatoDuo? Choose **Update OpenDatoDuo**. You don't need t
 
 `Firmware check passed` means the software side matches. It does **not** prove which board you have, so Level 0 still counts. Any other message means stop. Nothing has been changed.
 
-## Boss level: Install
+## Level 4: Install
 
 > [!WARNING]
 > This is the point of no return. Once the erase starts, your old firmware is gone.
@@ -77,9 +73,15 @@ Already on an older OpenDatoDuo? Choose **Update OpenDatoDuo**. You don't need t
 If you take your time, the page may show a button before a list. Browsers only let a page open that list just after a click.
 
 ```text
-   ERASE        WRITE        COMPARE       RESTART
-  [####]  -->  [####]  -->  [####]  -->  [####]  -->  \o/
-          keep the cable in the whole way across
+ ERASE   [####]
+   |
+ WRITE   [####]
+   |        keep the cable in
+ COMPARE [####]   the whole way
+   |
+ RESTART [####]
+   |
+  \o/   ribbit!
 ```
 
 Turn the volume down, then go and [be a frog](PLAY.md).
@@ -89,7 +91,7 @@ Turn the volume down, then go and [be a frog](PLAY.md).
 
 ## Going home
 
-Open the web app again, choose **Check my DUO**, then **Restore Dato 2.3.0-rc1**. If something stopped halfway, go to [Continue?](RESCUE.md) instead.
+Open the web app again, choose **Check my DUO**, then **Restore Dato 2.3.0-rc1**. If something stopped halfway, go to [Stuck?](RESCUE.md) instead.
 
 ## What the web app does with your data
 

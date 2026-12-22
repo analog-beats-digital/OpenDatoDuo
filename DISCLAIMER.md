@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/art/warning.svg" width="100%" alt="It's dangerous to flash alone! Unofficial, barely tested, unsupported."></p>
+<p align="center"><img src="docs/art/warning.svg" width="100%" alt="Hold your frogs! Unofficial, barely tested, unsupported. It could damage your DUO for good. It may void your warranty. Brains 2.1 only, serial 5000 or higher, never downgrade from 2.4.0."></p>
 
 # Disclaimer
 
@@ -15,4 +15,4 @@
 
 If any of that makes you nervous, trust the feeling. The [browser version](README.md#play-it-right-now) has all eight voices and can't touch your DUO.
 
-*Dato and DUO belong to their owner. OpenDatoDuo is a fan project with no connection to Dato or Nintendo.*
+*Dato and DUO belong to their owner. OpenDatoDuo is a fan project with no connection to Dato or any game company.*

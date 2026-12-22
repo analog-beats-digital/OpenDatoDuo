@@ -1,10 +1,12 @@
-<p align="center"><img src="docs/art/hero.svg" width="100%" alt="OpenDatoDuo. Eight voices, one DUO. A pixel forest with a frog, an ocarina and a cat."></p>
+<p align="center"><img src="docs/art/hero.svg" width="100%" alt="OpenDatoDuo. Eight voices, one tiny synth. Ribbit, toot, bong, meow. Eight pixel creatures stand on a giant keyboard under a moon shaped like a volume knob."></p>
 
-**OpenDatoDuo** is a homemade firmware hack for the [Dato DUO](https://dato.mu) synthesizer. It turns the eight step buttons into a voice picker, so one small synth can be an ocarina, a harp, a flute, a choir of frogs or a piano made of cats.
+**OpenDatoDuo** is a homemade firmware hack that turns the [Dato DUO](https://dato.mu) synth into an ocarina, a harp, a flute, a choir of frogs or a piano made of cats.
 
-It is free, it is silly, and it is not an official Dato product. **[Download OpenDatoDuo.html](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo.html)** and open it in Chrome or Edge. That one file plays all eight voices on any computer, with no DUO needed. It also has the experimental installer for a Mac or Windows PC.
+### 🐸 [Download OpenDatoDuo.html](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo.html)
 
-<p align="center"><img src="docs/art/warning.svg" width="100%" alt="It's dangerous to flash alone! Unofficial, barely tested, unsupported. It could damage your DUO for good. It may void your warranty. Brains 2.1 only, serial 5000 or higher, never downgrade from 2.4.0."></p>
+Open it in Chrome or Edge and play all eight voices. **You don't need a DUO.** The same file has the experimental installer for a Mac or Windows PC. It's free, it's silly, and it's not an official Dato product.
+
+<p align="center"><img src="docs/art/warning.svg" width="100%" alt="Hold your frogs! Unofficial, barely tested, unsupported. It could damage your DUO for good. It may void your warranty. Brains 2.1 only, serial 5000 or higher, never downgrade from 2.4.0."></p>
 
 > [!CAUTION]
 > **Replacing firmware can permanently damage your DUO.** OpenDatoDuo is experimental. It is not made, tested, approved or supported by Dato, and installing it may void your warranty. This firmware has been installed and played on **one real DUO**, and nobody has tried it on a second one. **Restoring Dato's firmware and installing from Windows are untested on a real DUO** and might not work. You use it entirely at your own risk. If you can't afford to lose the instrument, play the [browser version](#play-it-right-now) instead. [Read the full disclaimer](DISCLAIMER.md).
@@ -12,7 +14,11 @@ It is free, it is silly, and it is not an official Dato product. **[Download Ope
 > [!IMPORTANT]
 > **Only for Brains 2.1 units with serial number 5000 or higher, running Dato 2.3.0-rc1.** If your DUO runs 2.4.0 or newer, it may have different hardware. Don't install this, and don't downgrade to get around the check. [See why](docs/INSTALL.md#level-0-can-your-duo-take-this-update).
 
-<p align="center"><img src="docs/art/voices.svg" width="100%" alt="Voice select screen with the eight voices"></p>
+## Meet the band
+
+Every voice has a creature. Hold both red arrows on the DUO, let go, and tap a color to wake one up.
+
+<p align="center"><img src="docs/art/voices.svg" width="100%" alt="Meet the band: 1 Pip, a pocket synth. 2 Toot, an ocarina snail. 3 Glimmer, a harp moth. 4 Bleep, an arcade crab. 5 Burple, a balloon frog. 6 Fwee, a flute heron. 7 Dongle, a bell jelly. 8 Mewzak, a piano-tooth cat."></p>
 
 | Step | Voice | Keys | Left pad | Right pad | Try this |
 | :-: | --- | --- | --- | --- | --- |
@@ -41,40 +47,37 @@ The latest loop, your stars and your own songs are saved in this browser if it a
 
 The [**full app**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.3/OpenDatoDuo.html) also includes the experimental installer for Chrome or Edge on a Mac or Windows PC. [Read the hardware requirements and risks first](docs/INSTALL.md).
 
-## Pick your path
+## Follow the cable
 
-<p align="center"><img src="docs/art/quest.svg" width="100%" alt="Quest map: read the warning, check your DUO, connect one USB cable, install, play the frogs"></p>
+<p align="center"><img src="docs/art/trail.svg" width="100%" alt="The cable trail. 1: read the warning. 2: check your DUO. 3: connect one USB cable. 4: install, hands off. 5: play like a frog."></p>
 
-| | Scroll | What's inside |
+| | Guide | What's inside |
 | :-: | --- | --- |
-| 📜 | [**Disclaimer**](DISCLAIMER.md) | Read this first. Really. |
-| 🗝️ | [**Install**](docs/INSTALL.md) | Which DUOs can take it, and every step |
-| 🐸 | [**How to play**](docs/PLAY.md) | Switching voices, knobs, pads, secrets |
+| ⛈️ | [**Disclaimer**](DISCLAIMER.md) | Read this first. Really. |
+| 🔌 | [**Install**](docs/INSTALL.md) | Which DUOs can take it, and every step |
+| 🐸 | [**How to play**](docs/PLAY.md) | Switching voices, sliders, pads, secrets |
 | 🎵 | [**Songbook**](docs/SONGBOOK.md) | 15 color-coded tunes, with slide marks for the Ocarina |
-| ❤️ | [**Continue?**](docs/RESCUE.md) | An update stopped, or you want help getting back |
-| ⚒️ | [**The Forge**](docs/BUILD.md) | Build it from source, change the sounds |
+| 🌱 | [**Stuck?**](docs/RESCUE.md) | An update stopped, or you want help getting back |
+| 🦀 | [**Workshop**](docs/BUILD.md) | Build it from source, change the sounds |
 
 ## What has and hasn't been tested
 
-```text
- [x] Builds from Dato's public source to the exact same file twice
- [x] 6 of 6 automated test suites pass on a computer
- [x] A sibling build, same playing code but a different sound
-     bank, runs on one Brains 2.1 DUO
- [x] The web app installs, restores and rescues a pretend DUO, and
-     stops safely when something goes wrong
- [x] It refuses low serial numbers, newer boards and unticked warnings
- [x] It sends the same USB messages as NXP's own tool
- [x] The web app installed an earlier version, 0.1.0-alpha.1,
-     on one real Brains 2.1 DUO from a Mac, and it plays
- [x] This exact image, 0.1.0-alpha.3, is installed on that same
-     DUO, and the Ocarina's pitch bend plays
- [ ] The web app restoring or rescuing a real DUO
- [ ] The terminal installer on a real DUO
- [ ] More than one DUO
- [ ] Installing from Windows on a real DUO (pretend DUO only)
- [ ] Linux
-```
+**On a real DUO**
+
+- [x] The web app installed this exact version, 0.1.0-alpha.3, from a Mac on one Brains 2.1 DUO, and it plays, pitch bend included
+- [ ] Restoring Dato's firmware, or rescuing a stopped update
+- [ ] Installing from Windows
+- [ ] The terminal installer
+- [ ] More than one DUO
+
+**On a computer only**
+
+- [x] It builds from Dato's public source to the exact same file twice
+- [x] 6 of 6 automated test suites pass
+- [x] The web app installs, restores and rescues a pretend DUO, and stops safely when something goes wrong
+- [x] It refuses low serial numbers, newer boards and unticked warnings
+- [x] It sends the same USB messages as NXP's own tool
+- [ ] Linux
 
 If you're brave enough to tick one of those boxes, please [open an issue](https://github.com/analog-beats-digital/OpenDatoDuo/issues) and say how it went. Leave your serial number out.
 
@@ -82,14 +85,16 @@ If you're brave enough to tick one of those boxes, please [open an issue](https:
 
 Built on [Dato's DUO firmware](https://github.com/datomusic/duo-imxrt), which Dato generously shares under the MIT license. OpenDatoDuo is [MIT](LICENSE) too. The firmware image also contains other people's open source work, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Every sound is made from math in [`sounds.py`](sounds.py), and every picture is typed out in [`make_art.py`](docs/art/make_art.py). There are no game recordings or game artwork here. It's a love letter to 8-bit adventures, with no connection to Nintendo or Dato.
+Every sound is made from math in [`sounds.py`](sounds.py), and every picture is typed out in [`make_art.py`](docs/art/make_art.py). There are no game recordings and no artwork from any game. The creatures are our own. OpenDatoDuo has no connection to Dato or any game company.
 
 ```text
-        *           .              *
-   .        @..@          .                 .
-           (----)      ribbit.      /\_/\
-    *     ( >__< )                 ( o.o )   *
-          ^^ ~~ ^^      .           > ^ <   meow.
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-          T H A N K S   F O R   P L A Y I N G
+   *        .          *
+      @..@       /\_/\
+     (----)     ( o.o )    .
+    ( >__< )     > ^ <
+    ^^ ~~ ^^    ribbit. meow.
+ ___ ___ ___ ___ ___ ___ ___
+|   |   |   |   |   |   |   |
+| t | h | a | n | k | s | ! |
+|___|___|___|___|___|___|___|
 ```

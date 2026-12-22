@@ -13,7 +13,7 @@
 
 You'll hear a short preview. If you change your mind, wait ten seconds and the menu closes. Your loop keeps playing and keeps its notes. Only the keys you press next use the new voice's scale.
 
-<p align="center"><img src="art/voices.svg" width="100%" alt="The eight voices and their numbers"></p>
+<p align="center"><img src="art/voices.svg" width="100%" alt="Meet the band. 1 Pip, original DUO. 2 Toot, ocarina. 3 Glimmer, crystal harp. 4 Bleep, arcade. 5 Burple, frog choir. 6 Fwee, woodland flute. 7 Dongle, cathedral. 8 Mewzak, cat piano."></p>
 
 ## Start here
 
@@ -41,11 +41,13 @@ On voices 2 to 8, the middle is home. Each slider goes somewhere different to th
 | **Detune** | A deep partner, an octave down | Home | A wide shimmer. Harps and frogs bring their second player forward |
 | **Res** | Short plucks | Home | A singing sweep |
 
-**The Ocarina has its own rules.** Detune bends the note, up to two semitones each way, like the stick on a certain game controller. A slider doesn't spring back, so the whole middle is in tune, and there's a small flat spot one semitone up and one down. Wave adds vibrato on the way down and breath on the way up.
+**The Ocarina has its own rules.** Detune bends the note, up to two semitones each way. A slider doesn't spring back, so the whole middle is in tune, and there's a small flat spot one semitone up and one down. Wave adds vibrato on the way down and breath on the way up.
 
 ```text
-   -2        -1         IN TUNE         +1        +2   semitones
-   |---------[=]--------[=====]---------[=]---------|
+ DETUNE ON THE OCARINA
+ -2    -1   IN TUNE   +1    +2
+  |----[=]--[=====]--[=]----|
+ low          home        high
 ```
 
 Practice this in **Guide**, under **Bend school**, in the app.
@@ -55,18 +57,18 @@ Arcade is the odd one out. Its Wave slider thins the pulse and then brings in th
 ## The pads have five pitches each
 
 ```text
-     LEFT EDGE                               RIGHT EDGE
-    +---------+---------+---------+---------+---------+
-    |  -12    |   -5    |    0    |   +7    |   +12   |   semitones
-    +---------+---------+---------+---------+---------+
-      big frog ................................ tiny frog
+ LEFT EDGE           RIGHT EDGE
+ +-----+----+---+----+-----+
+ | -12 | -5 | 0 | +7 | +12 |
+ +-----+----+---+----+-----+
+  BIG FROG ....... tiny frog
 ```
 
-This works on voices 2 to 8. If a pad feels backwards on your DUO, please [open an issue](https://github.com/analog-beats-digital/OpenDatoDuo/issues). The right pad's direction was set by feel on a single unit.
+The numbers are semitones. This works on voices 2 to 8. If a pad feels backwards on your DUO, please [open an issue](https://github.com/analog-beats-digital/OpenDatoDuo/issues). The right pad's direction was set by feel on a single unit.
 
 ## Same fingers, new creature
 
-Ocarina, Crystal Harp, Frog Choir and Woodland Flute share the same keys, so a tune you learn on one works on all four. The first five keys play D, F, A, B and high D. If you ever learned songs on a certain five-button ocarina, your fingers may already know what to do. More tunes are in the [songbook](SONGBOOK.md).
+Ocarina, Crystal Harp, Frog Choir and Woodland Flute share the same keys, so a tune you learn on one works on all four. The first five keys play D, F, A, B and high D. More tunes are in the [songbook](SONGBOOK.md).
 
 ## Secrets
 

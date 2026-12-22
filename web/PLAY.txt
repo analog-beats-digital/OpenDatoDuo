@@ -31,6 +31,6 @@ Copy your own code to keep a loop or send it to a friend. Your latest loop,
 stars and songs stay in this browser when local storage is available. Keep a copy
 of the code before moving the file or clearing browser data.
 
-This free, unofficial project is independent of Dato and Nintendo. The
+This free, unofficial project is independent of Dato and any game company. The
 browser approximates the instrument. The Play Edition contains no firmware
 or installer and cannot change a DUO. See LICENSE.txt for credits and terms.

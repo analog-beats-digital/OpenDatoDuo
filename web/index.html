@@ -5,8 +5,8 @@
 @font-face{font-family:Pixel;src:url(data:font/woff2;base64,__FONT__) format("woff2")}
 :root{--ink:#fffbe8;--dim:#b9b6e0;--night:#0e0b2b;--panel:#1a1446;--line:#4a4180;--gold:#ffd93b;--red:#ff4d5e;--mint:#4fe3d0;--pixel:Pixel,ui-monospace,Menlo,Consolas,monospace;--body:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
 *{box-sizing:border-box;border-radius:0}
-html{background:#17503a}
-body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.6 var(--body);background-color:var(--night);background-image:var(--forest,none),var(--stars,none),linear-gradient(#0e0b2b 0 30%,#17103f 30% 55%,#211650 55% 78%,#2d1c63 78%);background-repeat:repeat-x,repeat,no-repeat;background-position:bottom,top,top;background-size:auto,auto,100% 100%;padding-bottom:120px}
+html{background:#d9b8ff}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.6 var(--body);background-color:var(--night);background-image:var(--stage,none),var(--stars,none),linear-gradient(#0e0b2b 0 30%,#17103f 30% 55%,#211650 55% 78%,#2d1c63 78%);background-repeat:repeat-x,repeat,no-repeat;background-position:bottom,top,top;background-size:auto,auto,100% 100%;padding-bottom:120px}
 h1,h2,h3,p,ol{margin:0}h1,h2,h3,.brand,button,small,.label,.pix{font-family:var(--pixel);font-weight:400;letter-spacing:0}
 h1{font-size:clamp(27px,4.3vw,50px);line-height:1.15;color:var(--gold);text-shadow:4px 4px #7a3414}
 h2{font-size:27px;line-height:1.2}h3{font-size:20px;line-height:1.3;color:var(--gold)}
@@ -16,10 +16,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 :is(button,a,input):focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 canvas{image-rendering:pixelated;display:block}
 header,main,footer{width:min(1120px,92%);margin:auto}
-header,footer,.split,.row,.brand,nav,.hearts,.pads,.controls,.controls label,.actions{display:flex;align-items:center}
+header,footer,.split,.row,.brand,nav,.seeds,.pads,.controls,.controls label,.actions{display:flex;align-items:center}
 header,footer,.split,.row{justify-content:space-between}
 header{padding:20px 0 16px;gap:16px}.brand{font-size:27px;gap:12px;color:var(--gold)}.brand canvas{width:50px}
-.hearts{gap:5px}.hearts canvas{width:21px}nav{gap:8px}
+.seeds{gap:5px}.seeds canvas{width:21px}nav{gap:8px}
 nav button{padding:10px 16px;border:3px solid transparent;color:var(--dim)}nav button:hover{color:var(--ink)}
 nav button.active{color:var(--night);background:var(--gold)}
 .strip{background:#5d1023;color:#fff;text-align:center;font-size:13px;padding:8px 4%}.strip a{color:var(--gold);cursor:pointer;text-decoration:underline}
@@ -75,7 +75,7 @@ dialog.risk{--edge:var(--red)}dialog h2{color:var(--gold)}dialog p{color:var(--i
 #form .serial{display:block;color:var(--gold)}#printed{display:block;width:100%;margin-top:8px;padding:10px;font:22px var(--pixel);background:#070516;border:3px solid var(--line);color:var(--ink);cursor:text}
 section[hidden],[hidden]{display:none!important}
 @keyframes blink{60%{filter:brightness(1.35)}}@keyframes hop{50%{transform:translateY(-8px)}}
-@media(max-width:920px){.stage,.grid{grid-template-columns:minmax(0,1fr)}.voiceList{grid-template-columns:repeat(2,minmax(0,1fr))}.voiceList>small{grid-column:1/-1}.hearts{display:none}}
+@media(max-width:920px){.stage,.grid{grid-template-columns:minmax(0,1fr)}.voiceList{grid-template-columns:repeat(2,minmax(0,1fr))}.voiceList>small{grid-column:1/-1}.seeds{display:none}}
 @media(max-width:615px){header{flex-wrap:wrap;gap:8px;padding:14px 0}.brand{font-size:21px}.brand canvas{width:36px}nav{gap:2px}nav button{padding:8px 9px;font-size:13px}.intro{display:block;padding:20px 0}.intro .primary{margin-top:16px}
 .box{padding:16px 12px 18px}.panel{padding:0 0 0 12px}.ring button{font-size:12px;width:20%}.hub strong{font-size:22px}.hub small,.pads b,.keybed kbd,.lcd .label{display:none}.lcd{padding:8px}.lcd h2{font-size:14px}.lcd small{font-size:10px}.lcd .row+.row{min-height:36px}#face{height:34px}#wave{height:28px}
 .pads{gap:10px;margin-top:14px}.pads button{font-size:10px;padding:11px 0}.controls small,.controls label{font-size:10px}.controls input{width:80px}.keybed{gap:3px;padding:5px 5px 9px}.keybed button{height:88px}.keybed span{font-size:10px}
@@ -84,7 +84,7 @@ section[hidden],[hidden]{display:none!important}
 __STYLES__
 </style></head>
 <body><!--hardware--><div class="strip">Unofficial fan firmware. Installing it can break your DUO and may void your warranty. <a role="button" tabindex="0" id="why">Read why</a></div><!--/hardware-->
-<header><div class="brand"><canvas data-art="ocarina"></canvas>OpenDatoDuo</div><nav><button data-tab="play">Play</button><button data-tab="songs">Songs</button><button data-tab="guide">Guide</button><!--hardware--><button data-tab="install">Install</button><!--/hardware--></nav><div class="hearts" aria-hidden="true"><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas></div></header>
+<header><div class="brand"><canvas data-art="ocarina"></canvas>OpenDatoDuo</div><nav><button data-tab="play">Play</button><button data-tab="songs">Songs</button><button data-tab="guide">Guide</button><!--hardware--><button data-tab="install">Install</button><!--/hardware--></nav><div class="seeds" aria-hidden="true"><canvas data-art="seed"></canvas><canvas data-art="seed"></canvas><canvas data-art="seed"></canvas></div></header>
 <main>
 <section id="play">
 <div class="split intro"><div><h1>Eight voices. One DUO.</h1><p>Choose a color and play the keys. No instrument required.</p></div><div class="loopButtons"><button class="primary" id="demo">Play a loop</button><button id="editLoop">Edit loop ↓</button></div></div>
@@ -104,13 +104,13 @@ __STUDIO__
 <h2 class="meet">The eight voices</h2><div class="guide" id="cards"></div><p>Try keys 1, 2, 5 on Ocarina, Crystal Harp, Frog Choir and Woodland Flute. They share the same fingering. Start with all controls centered and the volume low.</p></section>
 <!--hardware--><section id="install" hidden>
 <div class="intro"><h1>Install on a DUO.</h1><p>Experimental alpha 0.1.0-alpha.3, for Brains 2.1 boards only</p></div>
-<article class="card warn"><h2>It's dangerous to flash alone!</h2><ul><li><strong>It could permanently break your DUO.</strong> This firmware has only been installed and played on one real DUO. Restoring and installing from Windows haven't been tested on a real DUO, and might not work.</li><li><strong>It may void your warranty.</strong> Dato didn't make, test or approve this, and won't support it.</li><li><strong>The wrong hardware is a hard stop.</strong> You need serial number 5000 or higher and a Brains 2.1 board that is on Dato 2.3.0-rc1. Brains 2.2 and 2.3 have a different speaker amp.</li><li><strong>Never downgrade a DUO that has run 2.4.0 or newer.</strong> That can hide the wrong hardware from the installer.</li></ul><p>All the risk is yours. Not sure? Stay in the Play tab. It can't touch your DUO.</p></article>
+<article class="card warn"><h2>Hold your frogs! Read this first.</h2><ul><li><strong>It could permanently break your DUO.</strong> This firmware has only been installed and played on one real DUO. Restoring and installing from Windows haven't been tested on a real DUO, and might not work.</li><li><strong>It may void your warranty.</strong> Dato didn't make, test or approve this, and won't support it.</li><li><strong>The wrong hardware is a hard stop.</strong> You need serial number 5000 or higher and a Brains 2.1 board that is on Dato 2.3.0-rc1. Brains 2.2 and 2.3 have a different speaker amp.</li><li><strong>Never downgrade a DUO that has run 2.4.0 or newer.</strong> That can hide the wrong hardware from the installer.</li></ul><p>All the risk is yours. Not sure? Stay in the Play tab. It can't touch your DUO.</p></article>
 <div class="grid"><article class="card"><small id="mode"></small><h2 id="status" role="status"></h2><p id="detail"></p><progress hidden max="100" value="0"></progress><div id="actions" class="actions"></div></article>
 <article class="card"><h3>Before you connect</h3><ol><li>Open this file in Chrome or Edge on a Mac or Windows PC. Allow the browser to use USB and MIDI devices when it asks.</li><li>Find the serial number printed on your DUO. You'll need to type it in.</li><li>Connect one DUO with a USB data cable. Save your pattern and close other MIDI apps.</li><li>Partway through, the DUO turns into a new USB device, twice. Each time your browser shows a list. Pick the only device in it and choose Connect.</li><li>Keep this tab open, the computer awake and the DUO connected until it says Done.</li></ol></article></div>
 <p>Everything runs in this page, on this computer. The only download is Dato's small USB loader, from Dato's own GitHub page. The serial number you type is checked, then forgotten.</p>
 </section><!--/hardware-->
 </main>
-<footer><span>Fan-made and unofficial. Not connected to Dato or Nintendo. Use at your own risk.</span><button id="about">About &amp; credits</button></footer>
+<footer><span>Fan-made and unofficial. Not connected to Dato or any game company. Use at your own risk.</span><button id="about">About &amp; credits</button></footer>
 <dialog id="dialog"><h2></h2><p></p><form id="form" hidden></form><div class="actions"><button class="secondary" id="cancel">Close</button><button id="yes" class="primary danger" hidden>Continue</button></div></dialog>
 <script>
 const clips=__SAMPLES__,art=__ART__,images=__IMAGES__;

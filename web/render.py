@@ -34,7 +34,7 @@ if not args.play_only:
         if hashlib.sha256(raw).hexdigest()!=digest: raise SystemExit(f'{file} does not match the fingerprint in helper/device.py')
         images[kind]={'sha256':digest,'commit':commit,'size':len(raw),'version':VERSION if kind=='install' else '2.3.0-rc1','data':base64.b64encode(gzip.compress(raw,9,mtime=0)).decode()}
     images['older']=[dict(zip(('version','commit','size','sha256'),release)) for release in OLDER]
-names=['duo','ocarina','harp','arcade','frog','flute','bell','cat','heart','tree','mushroom']
+names=['duo','ocarina','harp','arcade','frog','flute','bell','cat','seed','slidertree','knob']
 art={'ink':INK,'sprites':{n:SPRITES[n].strip('\n').split('\n') for n in names}}
 font=base64.b64encode((here/'pixel.woff2').read_bytes()).decode()
 songs=[]

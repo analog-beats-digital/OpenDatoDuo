@@ -22,8 +22,224 @@ VOICES = [('1', 'ORIGINAL DUO', 'o', 'duo'), ('2', 'OCARINA', 'b', 'ocarina'),
           ('3', 'CRYSTAL HARP', 'P', 'harp'), ('4', 'ARCADE', 'r', 'arcade'),
           ('5', 'FROG CHOIR', 'g', 'frog'), ('6', 'WOODLAND FLUTE', 't', 'flute'),
           ('7', 'CATHEDRAL', 'y', 'bell'), ('8', 'CAT PIANO', 'p', 'cat')]
+BAND = ['PIP', 'TOOT', 'GLIMMER', 'BLEEP', 'BURPLE', 'FWEE', 'DONGLE', 'MEWZAK']
+KINDS = ['pocket synth', 'ocarina snail', 'harp moth', 'arcade crab', 'balloon frog', 'flute heron', 'bell jelly', 'piano-tooth cat']
 
 SPRITES = {
+# The band, one creature for each voice.
+'duo': '''
+.kkkkkkkkkkkkkkkkkk.
+kwwwwwwwwwwwwwwwwwwk
+kwwwwwwkoobbkwwrrwwk
+kwyywwkoossbbkwrrwwk
+kwyywkppksskPPkwwwwk
+kwwwwkppksskPPkwwwwk
+kwwwwkyyssssrrkwggwk
+kwbbwwkyyggrkwwwggwk
+kwbbwwwkkkkkwwwwwwwk
+kwwwwwwwwwwwwwwwwwwk
+kwrkykgkbkpkrkykgkbk
+kwrkykgkbkpkrkykgkbk
+kwwwwwwwwwwwwwwwwwwk
+.kkkkkkkkkkkkkkkkkk.
+....aa........aa....
+...aaa........aaa...''',
+'ocarina': '''
+.kkk.kkkkkk.........
+kyyokoooooOkk..w..w.
+.kkowooooooOok.k..k.
+.kowookkooooOk.b..b.
+.kooookkookkOk.b..b.
+kooooooookkkkkkbbbbk
+kookkooooookkbbbbbbk
+kookkoookkoOkbkbbkbk
+kOoooookkkkOkbkbbkbk
+.kOookkookOkbpbbbbpk
+..kOokkoooOkbbbkkbbk
+.kkkOOOOOkkbbbbbbbk.
+kbbbbbbbbbbbbbbbbbk.
+kBBBBBBBBBBBBBBBBk..
+.kkkkkkkkkkkkkkkk...''',
+'harp': '''
+.......v....v.......
+kkkk....v..v....kkkk
+kvvvkkk.kkkk.kkkvvvk
+kvPPPvvkPPPPkvvPPPvk
+kvPwkwPvPwwPvPwkwPvk
+kvPwkwkPPkkPPkwkwPvk
+kvPwkwkwPPPPwkwkwPvk
+.kvPkwkwPppPwkwkPvk.
+..kvPwkwPPPPwkwPvk..
+...kvPPPPPPPPPPvk...
+..kvPkwkPPPPkwkPvk..
+..kvPPvPPPPPPvPPvk..
+...kkkkkkPPkkkkkk...
+.........kk.........''',
+'arcade': '''
+....kkkkkkkkkkkk....
+rr.krrrrrrrrrrrrk.rr
+r..krwwyywwyywwrk..r
+rrrkkkkkkkkkkkkkkrrr
+.rrksssssssssssskrr.
+..rkssggssssggsskr..
+...kssggssssggssk...
+..rksssssssssssskr..
+.rrksgssssssssgskrr.
+.r.kssggggggggssk.r.
+...kkkkkkkkkkkkkk...
+..krryrrbrrbrryrrk..
+..kRRRRRRRRRRRRRRk..
+..kkkkkkkkkkkkkkkk..
+..r.r.r......r.r.r..
+.r..r..r....r..r..r.''',
+'frog': '''
+..kkkk......kkkk..
+.kgwwgk....kgwwgk.
+.kgwkgkkkkkkgkwgk.
+.kggggggggggggggk.
+kggggggggggggggggk
+kgpgkkkkkkkkkkgpgk
+.kgggvvvvvvvvgggk.
+..kgvvwvvvvwvvgk..
+.kkvvvvvvvvvvvvkk.
+kGkvvvvvvvvvvvvkGk
+kGgkvvPPPPPPvvkgGk
+kGGgkkPPPPPPkkgGGk
+.kkkkkkkkkkkkkkkk.''',
+'flute': '''
+.....kkkk...........
+....kttttkk.........
+....ktwktttkkkkkkkkk
+....ktkktttyykyykyyk
+....kttttttyyyyyyyyk
+.....kttTkkkkkkkkkkk
+.....ktTk.......p...
+..kk.ktTk.......pp..
+.kttkkttTkk.....p...
+kttttttttTTk..ppp...
+.kTttTTttTTk..pp....
+..kTTTtTTTk.........
+...kkkkkkk..........
+.....o.o............
+.....o.o............
+....oo.oo...........''',
+'bell': '''
+.......kk.......
+......kyyk......
+....kkyyyykk....
+...kwyyyyyywk...
+..kwyyyyyyyywk..
+..kyyyyyyyyyyk..
+..kykkyyyykkyk..
+.kyykkyyyykkyyk.
+.kypyyykkyyypyk.
+.kyyyyyyyyyyyyk.
+kyyyyyyyyyyyyyyk
+kooooooooooooook
+kkkkkkkkkkkkkkkk
+.y..o..kk..o..y.
+.o..y..OO..y..o.
+..y..o.OO.o..y..
+..o..y....y..o..''',
+'cat': '''
+.oo..........oo.
+.opo........opo.
+.oppoooOOoooppo.
+oooooooOOooooooo
+ooggkooooookggoo
+ooggkooooookggoo
+oooooowppwoooooo
+wwoowwwwwwwwooww
+okkkkkkkkkkkkkko
+okwkwwkwwkwwkwko
+okwkwwkwwkwwkwko
+.okwwwwwwwwwwko.
+..okkkkkkkkkko..
+...oooooooooo...''',
+# Things that grow and live around them.
+'seed': '''
+...gg..
+..gg...
+.kkgkk.
+kyyyyyk
+kykykyk
+kyyyyyk
+.kkkkk.''',
+'glowbug': '''
+.a.a.
+..k..
+.kyk.
+kyyyk
+ywwwy
+kyyyk
+.kkk.''',
+'knob': '''
+..kkkk..
+.kppppk.
+kppwkppk
+kppkpppk
+.kppppk.
+..kkkk..
+...Gg...
+.g.G....
+..gGgg..
+...G....''',
+'slidertree': '''
+...kkkk...
+..kggggk..
+.kgGkkGgk.
+.kgGksGgk.
+kgGGksGGgk
+kgGaaaaGgk
+kgGwwwwGgk
+kgGGksGGgk
+.kgGksGgk.
+..kgkkgk..
+...kNNk...
+....NN....
+....NN....''',
+'cloud': '''
+.....kkkkk......
+...kkaaaaakkk...
+..kaaaaaaaaaak..
+.kaakkaaaakkaak.
+kaaakwkaakwkaaak
+kaaaaaaaaaaaaaak
+kaaaaakkkkaaaaak
+.kkaakaaaakaakk.
+...kkkkkkkkkk...
+.....yy....yy...
+....yyy...yy....
+...yyyyy.yyyy...
+.....yy....yy...
+....yy....yy....
+....y.....y.....''',
+'manual': '''
+kkkkkkkkkkkk
+krrrrrrrrrrk
+krwwwwwwwwrk
+krwwwkkwwwrk
+krwwwkkwwwrk
+krwwwkkwwwrk
+krwwwwwwwwrk
+krwwwkkwwwrk
+krwwwwwwwwrk
+krrrrrrrrrrk
+kRRRRRRRRRRk
+kkkkkkkkkkkk''',
+'chip': '''
+..a.a.a.a.a..
+.kkkkkkkkkkk.
+akgggggggggka
+.kgkkgggkkgk.
+akgkwgggkwgka
+.kgggggggggk.
+akggkgggkggka
+.kgggkkkgggk.
+.kkkkkkkkkkk.
+..a.a.a.a.a..
+...k.....k...
+..kk.....kk..''',
 'hand': '''
 ....kk.......
 ...kwwk......
@@ -39,151 +255,7 @@ kwwwwwwwwwwwk
 ..kwwwwwwwwk.
 ...kwwwwwwwk.
 ...kbbbbbbbk.
-...kkkkkkkkk.
-''',
-'ocarina': '''
-............kkk.....
-...........kllbk....
-...........klbbk....
-....kkkkkkkklbbk....
-..kkllllllllbbbkkk..
-.kllllbbbbbbbbbbbbkk
-kllbbkkbbbkkbbbbbbbk
-klbbbkkbbbkkbbbkkbBk
-klbbbbbbbbbbbbbkkbBk
-kbbbkkbbbkkbbbbbbBk.
-.kBbkkbbbkkbbbbBBk..
-..kkBBBBBBBBBBBkk...
-....kkkkkkkkkkk.....''',
-'frog': '''
-..kkkk....kkkk..
-.kgwwgk..kgwwgk.
-.kgwkgkkkkgkwgk.
-.kggggggggggggk.
-kggggggggggggggk
-kggkggggggggkggk
-kgpgkkkkkkkkgpgk
-.kggggggggggggk.
-.kkgyyyyyyyygkk.
-kGgkgyyyyyygkgGk
-kGggkggggggkggGk
-.kkkkkkkkkkkkkk.''',
-'cat': '''
-.oo..........oo.
-.opo........opo.
-.oppo......oppo.
-.oooooOOOOooooo.
-oooooooOOooooooo
-ooggkooooookggoo
-ooggkooooookggoo
-oooooooooooooooo
-wwoowwwppwwwooww
-ooowwwwkkwwwwooo
-wwoowkkwwkkwooww
-.oooowwwwwwoooo.
-..oooooooooooo..''',
-'harp': '''
-.kkkkk..........
-kvvvvvkk........
-kvPPPvvvkkk..kk.
-kvPkkPPvvvvkkvvk
-kvPk.wkPPPvvvvPk
-kvPk.w.wkkPPPPk.
-kvPk.w.w.w.kvPk.
-kvPk.w.w.wkvPk..
-kvPk.w.w.wkvPk..
-kvPk.w.wkvvPk...
-kvPkkwkkvvPk....
-kvPPPkvvPPk.....
-.kvvvvvPPk......
-..kkkkkkk.......''',
-'arcade': '''
-..kkkkkkkkkkkk..
-.krrrrrrrrrrrrk.
-.krwwrwrwrwwrrk.
-.kkkkkkkkkkkkkk.
-.krkssssssssktk.
-.krkssgssgsskrk.
-.krksgggggggkrk.
-.krksgkggkggkrk.
-.krkssgssgsskrk.
-.kkkkkkkkkkkkkk.
-kRrkrrybrrgrrrRk
-kRrkkrrrrrrrrrRk
-.kRRRRRRRRRRRRk.
-.kRRRkyykRRRRRk.
-.kkkkkkkkkkkkkk.''',
-'flute': '''
-..............kkk...
-.............ktttk..
-............kttTk...
-..........kkttTk..p.
-.........kttkTk..pp.
-........kttTk....p..
-......kkttTk...ppp..
-.....kttkTk....pp...
-....kttTk...........
-..kkttTk............
-.kttkTk.............
-kttTTk..............
-ktTTk...............
-.kkk................''',
-'bell': '''
-.......kk.......
-......kyyk......
-.....kkyykk.....
-....kwyyyyok....
-...kwyyyyyyok...
-...kwyyyyyyok...
-...kwyyyyyyok...
-...kwyyyyyyok...
-..kwyyyyyyyyok..
-..kwyyyyyyyyok..
-.kwyyyyyyyyyyok.
-kwyyyyyyyyyyyyok
-kkkkkkkkkkkkkkkk
-......kOOk......
-.......kk.......''',
-'duo': '''
-.kkkkkkkkkkkkkkkkkk.
-kwwwwwwwwwwwwwwwwwwk
-kwwwwwwkoobbkwwrrwwk
-kwyywwkoossbbkwrrwwk
-kwyywkppssssPPkwwwwk
-kwwwwkppskkssPkwwwwk
-kwwwwkyysssrrkkwggwk
-kwbbwwkyyggrkwwwggwk
-kwbbwwwkkkkkwwwwwwwk
-kwwwwwwwwwwwwwwwwwwk
-kwrkykgkbkpkrkykgkbk
-kwrkykgkbkpkrkykgkbk
-kwwwwwwwwwwwwwwwwwwk
-.kkkkkkkkkkkkkkkkkk.''',
-'heart': '''
-.kk.kk.
-krrkrrk
-krwrrrk
-krrrrrk
-.krrrk.
-..krk..
-...k...''',
-'gem': '''
-..kkk..
-.ktttk.
-ktwttTk
-ktwttTk
-ktwttTk
-ktwttTk
-ktwttTk
-.ktTTk.
-..kkk..''',
-'firefly': '''
-w....w.
-.ww.ww.
-.wwyww.
-..yyy..
-..yyy..
-...y...''',
+...kkkkkkkkk.''',
 'note': '''
 ...yy
 ...y.y
@@ -191,54 +263,6 @@ w....w.
 .yyy..
 yyyy..
 .yy...''',
-'tree': '''
-......mm......
-.....mmGm.....
-....mmGGmm....
-...mmmmGGmm...
-..mmmmmmmmmm..
-....mmGGmm....
-...mmGGGGmm...
-..mmmmmGGGmm..
-.mmmmmmmmmmmm.
-...mmmGGmmm...
-..mmmGGGGmmm..
-.mmmmmmmmGGmm.
-mmmmmmmmmmmmmm
-......NN......
-......NN......''',
-'mushroom': '''
-..kkkk..
-.krrwrk.
-krwrrrrk
-krrrrwrk
-.kkwwkk.
-..kwwk..
-..kkkk..''',
-'chest': '''
-.kkkkkkkkkkkkkk.
-knnnnnnnnnnnnnnk
-knNNNNNNNNNNNNnk
-knnnnnnkknnnnnnk
-kkkkkkkyykkkkkkk
-kyyyyykyykyyyyyk
-kkkkkkkyykkkkkkk
-knnnnnnkknnnnnnk
-knNNNNNNNNNNNNnk
-knnnnnnnnnnnnnnk
-.kkkkkkkkkkkkkk.''',
-'potion': '''
-...kkkk...
-...knnk...
-....kk....
-...kwwk...
-..kwrrrk..
-.kwrrrrrk.
-kwrrrrrrrk
-krrwrrrrRk
-krrrrwrrRk
-.krrrrrRk.
-..kkkkkk..''',
 'plug': '''
 ...kk..kk...
 ...kakkak...
@@ -252,20 +276,6 @@ krrrrwrrRk
 .....kk.....
 ...kkk......
 ..kk........''',
-'scroll': '''
-.kkkkkkkkkkkk.
-kwwwwwwwwwwwnk
-knkkkkkkkkkkkk
-.kwwwwwwwwwwk.
-.kwkkkkkkwwwk.
-.kwwwwwwwwwwk.
-.kwkkkkkkkkwk.
-.kwwwwwwwwwwk.
-.kwkkkkkwwwwk.
-.kwwwwwwwwwwk.
-kkkkkkkkkkkknk
-kwwwwwwwwwwwnk
-.kkkkkkkkkkkk.''',
 }
 
 # 5x7 capitals, one string of rows per character.
@@ -357,109 +367,149 @@ class Scene:
         for px, py in ((x, y), (x+w, y), (x, y+h), (x+w, y+h)):
             self.out.append(f'<rect x="{px-5}" y="{py-5}" width="10" height="10" fill="{color}"/>')
 
-    def stars(self, count, height, seed=7):
+    def stars(self, count, height, seed=7, clear=(0, 0, 0, 0)):
         # A tiny generator keeps the sky identical on every machine.
         for i in range(count):
             seed = (seed * 1103515245 + 12345) % 2**31
             x = 14 + seed // 7 % (self.w - 28)
             seed = (seed * 1103515245 + 12345) % 2**31
             y = 14 + seed // 11 % height
+            if clear[0] < x < clear[2] and clear[1] < y < clear[3]:
+                continue
             self.text('.+*·'[i % 4], x, y, 11 + i % 3 * 3, ['#fffbe8', '#a4d8ff', '#ff8cc6', '#ffd93b'][i % 4],
                       cls='t' if i % 3 == 0 else '')
 
-    def ground(self, y, s=10):
+    def stage(self, y, s=10):
+        """The ground is a keyboard in the DUO's five key colors."""
         width = -(-self.w // s)
-        rows = [''.join('gGgg.gGg'[(i * 5 + 3) % 8] for i in range(width)), 'G' * width]
+        colors = 'rygbp'
+        cap = ''.join('k' if i % 5 == 4 else colors[i // 5 % 5] for i in range(width))
+        key = ''.join('k' if i % 5 == 4 else 'w' for i in range(width))
+        rows = [cap, cap]
         while y + len(rows) * s < self.h:
-            rows.append(''.join('mMmmMMm'[(i * 3 + len(rows) * 5) % 7] for i in range(width)))
+            rows.append(key)
         self.out.append(f'<clipPath id="c"><rect width="{self.w}" height="{self.h}" rx="14"/></clipPath><g clip-path="url(#c)">')
         self.grid(rows, 0, y, s)
         self.out.append('</g>')
+
+    def cable(self, points, color, width=9):
+        """A patch cable that hangs between points."""
+        d = f'M{points[0][0]} {points[0][1]}'
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            d += f' C{x0+(x1-x0)*.35:g} {y0+70:g} {x0+(x1-x0)*.65:g} {y1+70:g} {x1} {y1}'
+        for ink, w in (('k', width + 6), (color, width)):
+            self.out.append(f'<path d="{d}" fill="none" stroke="{INK[ink]}" stroke-width="{w}" stroke-linecap="square"/>')
+
+    def moon(self, cx, cy, r, s):
+        """A moon that is also a volume knob."""
+        n = 2 * r + 1
+        px = [['l' if math.hypot(x - r, y - r) <= r + .3 else '.' for x in range(n)] for y in range(n)]
+        for y in range(n):
+            for x in range(n):
+                if px[y][x] == 'l' and math.hypot(x - r + 2, y - r + 2) > r + .6:
+                    px[y][x] = 'b'
+        for k in range(2, r):
+            px[r - k][r + k // 2] = 'k'
+        self.grid([''.join(q) for q in px], cx - n * s / 2, cy - n * s / 2, s)
+        for i in range(-4, 5):
+            angle = math.radians(i * 34)
+            tx, ty = cx + (n * s / 2 + 14) * math.sin(angle), cy - (n * s / 2 + 14) * math.cos(angle)
+            self.out.append(f'<rect x="{tx-3:.0f}" y="{ty-3:.0f}" width="6" height="6" fill="{INK["y" if i < 2 else "s"]}"/>')
 
     def save(self, name):
         (HERE / name).write_text('\n'.join(self.out + ['</svg>']) + '\n')
         print(name, (HERE / name).stat().st_size // 1024, 'KB')
 
 
+def size(name):
+    rows = SPRITES[name].strip('\n').split('\n')
+    return max(map(len, rows)), len(rows)
+
+
+def band(a, floor, s, x0=62, step=125, bob=True):
+    """All eight creatures in a row, feet on the floor."""
+    for i, (_, _, _, sprite) in enumerate(VOICES):
+        w, h = size(sprite)
+        a.sprite(sprite, x0 + i * step - w * s / 2, floor - h * s, s, ('f', 'g')[i % 2] if bob else '')
+
+
 def hero():
-    a = Scene(1000, 520, 'OpenDatoDuo. Eight voices for the Dato DUO, in a moonlit pixel forest with an ocarina, a frog and a cat.')
-    a.stars(60, 330)
-    for i in range(3):
-        a.sprite('heart', 28 + i * 40, 24, 5)
-    a.sprite('gem', 890, 20, 4)
-    a.text('x008', 926, 45, 20, '#4fe3d0', 'start')
-    a.title('OPENDATODUO', 98, 13, 'yyyooOO')
-    a.text('E I G H T   V O I C E S .   O N E   D U O .', 500, 240, 20, '#a4d8ff')
-    for x, y, s in ((-20, 262, 12), (128, 316, 9), (770, 316, 9), (866, 262, 12)):
-        a.sprite('tree', x, y, s)
-    a.ground(440)
-    a.sprite('frog', 262, 326, 10)
-    a.sprite('ocarina', 420, 274, 9, 'f')
-    a.sprite('cat', 612, 312, 10)
-    a.sprite('mushroom', 200, 396, 7)
-    a.sprite('note', 384, 288, 6, 'g')
-    a.sprite('note', 594, 270, 6, 'f')
-    a.sprite('firefly', 236, 262, 5, 'g')
-    a.sprite('firefly', 752, 254, 5, 'f')
-    a.title('PRESS START', 464, 4, 'w', cls='b')
+    a = Scene(1000, 560, 'OpenDatoDuo. Eight voices, one tiny synth. A band of eight pixel creatures stands on a giant colorful keyboard under a moon shaped like a volume knob.')
+    a.stars(70, 340, clear=(60, 40, 940, 250))
+    a.moon(890, 262, 9, 6)
+    a.title('OPENDATODUO', 46, 13, 'ttbbPPp')
+    a.text('EIGHT VOICES. ONE TINY SYNTH.', 440, 196, 31, '#ffd93b', weight=800)
+    a.text('ribbit. toot. bong. meow.', 440, 236, 26, '#a4d8ff', cls='t')
+    a.sprite('note', 210, 268, 6, 'g')
+    a.sprite('note', 560, 262, 6, 'f')
+    a.sprite('glowbug', 330, 276, 6, 'f')
+    a.sprite('glowbug', 706, 268, 6, 'g')
+    a.stage(456)
+    band(a, 452, 5.6)
     a.save('hero.svg')
 
 
 def inventory():
-    a = Scene(1000, 560, 'Voice select: ' + ', '.join(n + ' ' + v.title() for n, v, _, _ in VOICES) + '.')
-    a.title('VOICE SELECT', 24, 6, 'yyyyooo')
+    a = Scene(1000, 640, 'Meet the band: ' + ', '.join(f'{n} {v.title()} is {b.title()} the {k}' for (n, v, _, _), b, k in zip(VOICES, BAND, KINDS)) + '.')
+    a.title('MEET THE BAND', 24, 7, 'ygtbPpo')
     for i, (n, name, ink, sprite) in enumerate(VOICES):
-        x, y = 30 + i % 4 * 240, 92 + i // 4 * 228
-        a.panel(x, y, 220, 208, INK[ink])
-        rows = SPRITES[sprite].strip('\n').split('\n')
-        s = 8
-        a.sprite(sprite, x + 110 - max(map(len, rows)) * s / 2, y + 88 - len(rows) * s / 2, s)
+        x, y = 26 + i % 4 * 240, 104 + i // 4 * 264
+        a.panel(x, y, 228, 244, INK[ink])
+        w, h = size(sprite)
+        s = 7
+        a.sprite(sprite, x + 124 - w * s / 2, y + 88 - h * s / 2, s)
         a.title(n, y + 14, 4, ink, x + 12, shadow=False)
-        a.text(name, x + 110, y + 192, 17, INK[ink])
+        a.text(BAND[i], x + 114, y + 178, 28, '#fffbe8', weight=800)
+        a.text(KINDS[i], x + 114, y + 203, 20, '#a4d8ff')
+        a.text(name, x + 114, y + 230, 23, INK[ink], weight=800)
     a.save('voices.svg')
 
 
 def warning():
-    a = Scene(1000, 330, "It's dangerous to flash alone. Read this first: unofficial, barely tested, may break your DUO, may void your warranty.",
+    a = Scene(1000, 400, 'Hold your frogs! Read this first: unofficial, barely tested, may break your DUO, may void your warranty.',
               ('#1a0612', '#4a0d23'))
-    a.panel(22, 22, 956, 286, INK['r'], '#17050f')
-    a.sprite('potion', 60, 104, 11)
-    a.sprite('scroll', 806, 98, 10)
-    a.title("IT'S DANGEROUS", 48, 6, 'rrrrooo')
-    a.title('TO FLASH ALONE!', 102, 6, 'rrrrooo')
-    a.text('TAKE THIS WARNING.', 500, 180, 20, '#ffd93b', cls='b')
-    a.text('UNOFFICIAL  *  BARELY TESTED  *  UNSUPPORTED', 500, 212, 19)
-    a.text('It could damage your DUO for good.', 500, 239, 18, '#ff8cc6')
-    a.text('It may void your warranty.', 500, 263, 18, '#ff8cc6')
-    a.text('Brains 2.1 only. Serial 5000 or higher. Never downgrade from 2.4.0.', 500, 290, 16, '#4fe3d0')
+    a.panel(22, 22, 956, 356, INK['r'], '#17050f')
+    a.sprite('cloud', 50, 60, 9, 'f')
+    a.sprite('frog', 800, 74, 8)
+    a.title('HOLD YOUR', 48, 8, 'yyyoooo')
+    a.title('FROGS!', 116, 8, 'yyyoooo')
+    a.text('Unofficial. Barely tested. Unsupported.', 500, 226, 29, weight=800)
+    a.text('It could damage your DUO for good.', 500, 264, 28, '#ff8cc6')
+    a.text('It may void your warranty.', 500, 298, 28, '#ff8cc6')
+    a.text('Brains 2.1 only. Serial 5000 or higher.', 500, 332, 25, '#4fe3d0')
+    a.text('Never downgrade from 2.4.0.', 500, 362, 25, '#4fe3d0')
     a.save('warning.svg')
 
 
-def quest():
-    steps = [('scroll', 'READ', 'the warning', 'r'), ('duo', 'CHECK', 'your DUO', 'o'), ('plug', 'CONNECT', 'one USB cable', 'y'),
-             ('chest', 'INSTALL', 'and hands off', 'g'), ('ocarina', 'PLAY', 'the frogs', 'b')]
-    a = Scene(1000, 270, 'Quest map: read the warning, check your DUO, connect one USB cable, install, play.')
-    a.stars(24, 200, 31)
-    a.title('QUEST MAP', 20, 5, 'gggGGGG')
-    for i, (sprite, verb, rest, ink) in enumerate(steps):
-        x = 102 + i * 199
-        if i < 4:
-            a.text('. . . >', x + 100, 146, 18, '#fffbe8')
-        rows = SPRITES[sprite].strip('\n').split('\n')
-        a.sprite(sprite, x - max(map(len, rows)) * 3, 140 - len(rows) * 3, 6, 'f' if i == 4 else '')
-        a.text(f'{i+1} {verb}', x, 216, 20, INK[ink])
-        a.text(rest, x, 240, 15)
-    a.save('quest.svg')
+def trail():
+    steps = [('manual', 'READ', 'the warning', 'r'), ('duo', 'CHECK', 'your DUO', 'o'), ('plug', 'CONNECT', 'one cable', 'y'),
+             ('chip', 'INSTALL', 'hands off!', 'g'), ('frog', 'PLAY', 'like a frog', 'p')]
+    a = Scene(1000, 700, 'The cable trail. 1: read the warning. 2: check your DUO. 3: connect one USB cable. 4: install, hands off. 5: play.')
+    a.stars(50, 640, 31)
+    a.title('THE CABLE TRAIL', 26, 7, 'ygtbPpo')
+    spots = [(180, 208), (500, 208), (820, 208), (330, 510), (670, 510)]
+    a.cable([(180, 208), (500, 208), (820, 208)], 'P')
+    a.cable([(330, 510), (670, 510)], 'P')
+    a.out.append(f'<path d="M820 208 C1010 330 1000 400 820 396 L200 396 C60 400 90 530 330 510" fill="none" stroke="{INK["k"]}" stroke-width="15"/>'
+                 f'<path d="M820 208 C1010 330 1000 400 820 396 L200 396 C60 400 90 530 330 510" fill="none" stroke="{INK["P"]}" stroke-width="9"/>')
+    for i, ((sprite, verb, rest, ink), (x, y)) in enumerate(zip(steps, spots)):
+        w, h = size(sprite)
+        a.panel(x - 80, y - 74, 160, 148, INK[ink])
+        s = 9 if w < 14 else 7
+        a.sprite(sprite, x - w * s / 2, y - h * s / 2, s, 'f' if i == 4 else '')
+        a.text(f'{i+1} {verb}', x, y + 112, 32, INK[ink], weight=800)
+        a.text(rest, x, y + 143, 26)
+    a.save('trail.svg')
 
 
 def banner(name, words, line, sprites, colors, label):
-    a = Scene(1000, 190, label)
-    a.stars(28, 160, len(words) * 13)
-    a.title(words, 46, 9, colors)
-    a.text(line, 500, 152, 19, '#a4d8ff')
-    for sprite, x in zip(sprites, (52, 948)):
-        rows = SPRITES[sprite].strip('\n').split('\n')
-        a.sprite(sprite, x - max(map(len, rows)) * (3.5 if x > 500 else 2), 92 - len(rows) * 3, 6, 'f')
+    a = Scene(1000, 230, label)
+    a.stars(28, 190, len(words) * 13)
+    a.title(words, 46, 10, colors)
+    a.text(line, 500, 176, 28, '#a4d8ff')
+    for sprite, x in zip(sprites, (76, 924)):
+        w, h = size(sprite)
+        a.sprite(sprite, x - w * 3, 88 - h * 3, 6, 'f')
     a.save(name)
 
 
@@ -552,7 +602,7 @@ def select():
               '2: let go, and the ring of eight buttons lights up. 3: tap a ring button within 10 seconds. '
               'Clockwise from just right of the top: ' + ', '.join(n + ' ' + v.title() for n, v, _, _ in VOICES) + '.')
     a.stars(50, 1060, 19)
-    a.title('INSTRUMENT SELECT', 24, 7, 'yyyyooo')
+    a.title('INSTRUMENT SELECT', 24, 7, 'ygtbPpo')
     steps = [('r', 'HOLD BOTH', 'the two red arrows', 'for 2 seconds'),
              ('t', 'LET GO', 'when the ring', 'lights up'),
              ('g', 'TAP ONE', 'any ring button,', 'within 10 seconds')]
@@ -638,10 +688,10 @@ if __name__ == '__main__':
     hero()
     inventory()
     warning()
-    quest()
+    trail()
     select()
-    banner('play.svg', 'HOW TO PLAY', 'pick a color. press a key. be a frog.', ('frog', 'cat'), 'gggtttt', 'How to play')
-    banner('install.svg', 'INSTALL', 'slow is smooth. smooth is not bricked.', ('chest', 'plug'), 'yyyoooo', 'Install')
-    banner('rescue.svg', 'CONTINUE?', 'an update stopped halfway. breathe first.', ('heart', 'potion'), 'ppprrrr', 'Continue? Help for an interrupted update')
-    banner('forge.svg', 'THE FORGE', 'build it yourself from source.', ('mushroom', 'gem'), 'vvvPPPP', 'The forge: build from source')
+    banner('play.svg', 'HOW TO PLAY', 'pick a color. press a key. be a frog.', ('frog', 'cat'), 'ggttbbP', 'How to play. Pick a color, press a key, be a frog.')
+    banner('install.svg', 'INSTALL', 'go slow. keep the cable in. breathe.', ('chip', 'plug'), 'yyyoooo', 'Install. Go slow, keep the cable in, breathe.')
+    banner('rescue.svg', 'STUCK?', 'an update stopped halfway. breathe first.', ('cloud', 'seed'), 'pppPPPP', 'Stuck? An update stopped halfway. Breathe first.')
+    banner('workshop.svg', 'WORKSHOP', 'build it yourself from source.', ('arcade', 'knob'), 'vvvPPPP', 'The workshop. Build it yourself from source.')
     songbook()

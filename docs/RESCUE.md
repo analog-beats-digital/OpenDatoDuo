@@ -1,10 +1,13 @@
-<p align="center"><img src="art/rescue.svg" width="100%" alt="Continue? An update stopped halfway. Breathe first."></p>
+<p align="center"><img src="art/rescue.svg" width="100%" alt="Stuck? An update stopped halfway. Breathe first."></p>
+
+**Don't unplug the DUO yet.** Leave it powered and connected.
 
 ```text
-        +--------------------------------------------+
-        |   DO NOT UNPLUG THE DUO YET.               |
-        |   Leave it powered and connected.          |
-        +--------------------------------------------+
+      .-~~~~-.
+     (  o  o  )   easy now.
+      `-.__.-'    leave the
+        / /       cable in.
+       / /
 ```
 
 > [!WARNING]
