@@ -79,7 +79,7 @@ The [**full app**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/
 
 - [x] The web app installed the firmware in this version, 0.1.0-alpha.4, from a Mac on one Brains 2.1 DUO, and it plays, pitch bend included
 - [ ] Your own pad sounds on the DUO
-- [x] Dato 2.3.0-rc1 was put back on that same DUO
+- [x] The web app's Restore button put Dato 2.3.0-rc1 back on that same DUO
 - [ ] Rescuing a stopped update
 - [ ] Installing from Windows
 - [ ] The terminal installer
