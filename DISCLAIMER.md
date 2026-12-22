@@ -5,7 +5,7 @@
 **Please read all of this before you connect a DUO.**
 
 1. **It could break your instrument.** Any firmware update can go wrong. A failed or faulty update could leave your DUO unable to start, and it could be permanent. Unexpected behavior could also affect the speaker, headphones or anything else connected to it.
-2. **It is experimental and barely tested.** This exact firmware image isn't confirmed on a real DUO. The web app installed an earlier version on one DUO, from a Mac. Installing from Windows, its restore and rescue steps, and the terminal installer, have not been used on a real DUO.
+2. **It is experimental and barely tested.** This firmware has only been installed and played on one real DUO. Installing from Windows, its restore and rescue steps, and the terminal installer, have not been used on a real DUO.
 3. **The wrong hardware makes it riskier.** It's only for Brains 2.1 units with serial number 5000 or higher, on Dato 2.3.0-rc1. The installer can't fully confirm your hardware. It relies on your answers, so checking is your responsibility.
 4. **Dato has nothing to do with it.** Despite the name, OpenDatoDuo is not a Dato product. It is not made, reviewed, approved or supported by Dato. Please don't ask Dato to fix problems caused by it.
 5. **It may void your warranty.** Assume that it does, unless Dato tells you otherwise. Putting the original firmware back may not change that.

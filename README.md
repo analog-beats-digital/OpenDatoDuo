@@ -7,7 +7,7 @@ It is free, it is silly, and it is not an official Dato product. **[Download Ope
 <p align="center"><img src="docs/art/warning.svg" width="100%" alt="It's dangerous to flash alone! Unofficial, barely tested, unsupported. It could damage your DUO for good. It may void your warranty. Brains 2.1 only, serial 5000 or higher, never downgrade from 2.4.0."></p>
 
 > [!CAUTION]
-> **Replacing firmware can permanently damage your DUO.** OpenDatoDuo is experimental. It is not made, tested, approved or supported by Dato, and installing it may void your warranty. The web app has installed an earlier version on **one real DUO, from a Mac**. This exact version isn't confirmed on a real DUO. **Restoring Dato's firmware and installing from Windows are untested on a real DUO** and might not work. You use it entirely at your own risk. If you can't afford to lose the instrument, play the [browser version](#play-it-right-now) instead. [Read the full disclaimer](DISCLAIMER.md).
+> **Replacing firmware can permanently damage your DUO.** OpenDatoDuo is experimental. It is not made, tested, approved or supported by Dato, and installing it may void your warranty. This firmware has been installed and played on **one real DUO**, and nobody has tried it on a second one. **Restoring Dato's firmware and installing from Windows are untested on a real DUO** and might not work. You use it entirely at your own risk. If you can't afford to lose the instrument, play the [browser version](#play-it-right-now) instead. [Read the full disclaimer](DISCLAIMER.md).
 
 > [!IMPORTANT]
 > **Only for Brains 2.1 units with serial number 5000 or higher, running Dato 2.3.0-rc1.** If your DUO runs 2.4.0 or newer, it may have different hardware. Don't install this, and don't downgrade to get around the check. [See why](docs/INSTALL.md#level-0-can-your-duo-take-this-update).
@@ -67,7 +67,8 @@ The [**full app**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/
  [x] It sends the same USB messages as NXP's own tool
  [x] The web app installed an earlier version, 0.1.0-alpha.1,
      on one real Brains 2.1 DUO from a Mac, and it plays
- [ ] This exact image, 0.1.0-alpha.3, confirmed on a real DUO
+ [x] This exact image, 0.1.0-alpha.3, is installed on that same
+     DUO, and the Ocarina's pitch bend plays
  [ ] The web app restoring or rescuing a real DUO
  [ ] The terminal installer on a real DUO
  [ ] More than one DUO

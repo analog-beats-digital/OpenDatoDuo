@@ -1,7 +1,7 @@
 <p align="center"><img src="art/install.svg" width="100%" alt="Install. Slow is smooth, smooth is not bricked."></p>
 
 > [!CAUTION]
-> **This can permanently damage your DUO and may void your warranty.** This version isn't confirmed on a real DUO. The web app installed an earlier one on one DUO, from a Mac. Installing from Windows and restoring haven't been tested on a real DUO, and might not work. Dato doesn't support this. Read the [disclaimer](../DISCLAIMER.md) first.
+> **This can permanently damage your DUO and may void your warranty.** This firmware has only been installed and played on one real DUO. Installing from Windows and restoring haven't been tested on a real DUO, and might not work. Dato doesn't support this. Read the [disclaimer](../DISCLAIMER.md) first.
 
 ## Level 0: Can your DUO take this update?
 
