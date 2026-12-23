@@ -18,6 +18,12 @@ https://github.com/user-attachments/assets/119ab420-c574-4fd7-b010-3becaacb4719
 
 *OpenDatoDuo on an actual Dato DUO, played alongside a Dato DRUM. You don't need a DRUM. Won't play? [Download the demo](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/OpenDatoDuo-demo.mp4).*
 
+### 🧊 Meet the band in 3D
+
+https://github.com/user-attachments/assets/39dea3cc-2f66-4573-af7b-a1beb5fb55ff
+
+*A computer-made 3D film of the seven new voices and their creatures, not footage of a real DUO. Won't play? [Download it in full size](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.4/OpenDatoDuo-3D.mp4).*
+
 <p align="center"><img src="docs/art/warning.svg" width="100%" alt="Hold your frogs! Unofficial, barely tested, unsupported. It could damage your DUO for good. It may void your warranty. Brains 2.1 only, serial 5000 or higher, never downgrade from 2.4.0."></p>
 
 > [!CAUTION]
