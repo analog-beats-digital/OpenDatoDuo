@@ -7,7 +7,7 @@ const promises={
 function risk(action,cb){
  // Whatever does the writing repeats every one of these checks first.
  const install=action==='install',form=$('#form');
- modal(install?'Last chance to turn back':action==='rescue'?'Rescue your DUO?':'Restore Dato 2.3.0-rc1?',install?'This replaces the firmware on your DUO. It is unofficial, and this version hasn\'t been confirmed on a real DUO yet. The one before it has worked on just one. Answer honestly. A wrong answer here can break your instrument. '+(local?'':padsText()):action==='rescue'?'This writes Dato 2.3.0-rc1 to a DUO that stopped partway through an update. That has never been tested on a real DUO, and it might not work. Never use it on a DUO that came with 2.4.0 or newer.':'This erases OpenDatoDuo and writes Dato 2.3.0-rc1. Going back has worked on one real DUO, but it might not work on yours. Save any pattern first.',install?'Install at my own risk':action==='rescue'?'Rescue at my own risk':'Restore at my own risk',()=>cb(answers()));
+ modal(install?'Last chance to turn back':action==='rescue'?'Rescue your DUO?':'Restore Dato 2.3.0-rc1?',install?'This replaces the firmware on your DUO. It is unofficial, and this version has worked on just one real DUO. Answer honestly. A wrong answer here can break your instrument. '+(local?'':padsText()):action==='rescue'?'This writes Dato 2.3.0-rc1 to a DUO that stopped partway through an update. That has never been tested on a real DUO, and it might not work. Never use it on a DUO that came with 2.4.0 or newer.':'This erases OpenDatoDuo and writes Dato 2.3.0-rc1. Going back has worked on one real DUO, but it might not work on yours. Save any pattern first.',install?'Install at my own risk':action==='rescue'?'Rescue at my own risk':'Restore at my own risk',()=>cb(answers()));
  dialog.classList.add('risk');form.hidden=false;
  form.innerHTML=(install?'<label class="serial">Serial number printed on your DUO (5000 or higher)<input id="printed" inputmode="numeric" autocomplete="off" maxlength="6"></label>':'')+(install?['hardware','damage','warranty']:action==='rescue'?['same','damage']:['damage']).map(k=>'<label><input type="checkbox" name="'+k+'"><span>'+promises[k]+'</span></label>').join('');
  const answers=()=>({printed_serial:install?$('#printed').value.trim():'',...Object.fromEntries([...form.querySelectorAll('[type=checkbox]')].map(b=>[b.name,b.checked]))});
@@ -71,18 +71,24 @@ async function firmware(kind){
  const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
  return verified(kind,new Uint8Array(await new Response(stream).arrayBuffer()))
 }
-// The owner's pad sounds go into one reserved space. With that space blanked again,
+// The owner's pad sounds go into one reserved space, as 16 lengths and then 16 sounds
+// of one mu-law byte per sample. See user_pads.h. With that space blanked again,
 // the image must still match the release, so no other byte can have changed.
-function blanked(bytes,pads){return pads?bytes.slice().fill(0,pads.at,pads.at+8+4*pads.frames):bytes}
+function blanked(bytes,pads){return pads?bytes.slice().fill(0,pads.at,pads.at+pads.size):bytes}
+// Standard G.711 mu-law. unpack() in user_pads.h turns it back.
+function pack(s){
+ const size=Math.min(32635,Math.abs(s))+132,e=24-Math.clz32(size);
+ return ~((s<0?128:0)|e<<4|size>>e+3&15)&255
+}
 async function withPads(image){
- const {pads,sha256}=images.install,own=ownPads.map(p=>p?.pcm);
+ const {pads,sha256}=images.install,own=ownPads.flat().map(p=>p?.pcm);
  if(!own.some(Boolean))return image;
  const out=image.slice(),v=new DataView(out.buffer);
  own.forEach((pcm,i)=>{
   if(!pcm)return;
   if(pcm.length<64||pcm.length>pads.frames)throw new Halt('A pad sound has the wrong length. Nothing was written.');
   v.setUint32(pads.at+i*4,pcm.length,true);
-  pcm.forEach((s,k)=>v.setInt16(pads.at+8+(i*pads.frames+k)*2,s,true))
+  pcm.forEach((s,k)=>out[pads.at+4*own.length+i*pads.frames+k]=pack(s))
  });
  if(out.length!==image.length||await digest(blanked(out,pads))!==sha256)throw new Halt('Your sounds did not fit safely. Nothing was written.');
  return out
@@ -113,8 +119,8 @@ async function identify(usb){
 // Every firmware this page knows, and where a DUO running it may go next.
 const releases=[images.restore,images.install,...images.older];
 const paths=r=>r===images.restore?['install']:['install','restore'];
-const verb=(action,from)=>action==='restore'?'Restore Dato 2.3.0-rc1':images.older.includes(from)?'Update OpenDatoDuo':from===images.install?ownPads.some(Boolean)?'Put my sounds on this DUO':'Install it again':'Install OpenDatoDuo';
-const padsText=()=>ownPads.some(Boolean)?'Pads to install: '+[0,1].map(i=>(i?'right ':'left ')+'"'+padName(i)+'"').join(', ')+'.':'Pads to install: the originals, '+padName(0)+' and '+padName(1)+'.';
+const verb=(action,from)=>action==='restore'?'Restore Dato 2.3.0-rc1':images.older.includes(from)?'Update OpenDatoDuo':from===images.install?anyOwn()?'Put my sounds on this DUO':'Install it again':'Install OpenDatoDuo';
+const padsText=()=>anyOwn()?'Your own pads to install: '+voices.map((v,n)=>[0,1].filter(i=>ownPads[n][i]).map(i=>(i?'right ':'left ')+'"'+padName(i,n)+'"').join(', ')).map((t,n)=>t&&voices[n][0]+' '+t).filter(Boolean).join('; ')+'. All other pads keep their original sounds.':'Pads to install: the original sounds on every voice.';
 window.showPads=()=>$('#padsLine').textContent=local?'This local installer always uses the original pad sounds.':padsText();
 $('#toInstall').onclick=()=>tab('install');
 function options(unit){
@@ -224,7 +230,7 @@ class FlashTool{
  async restart(){try{await this.command(0x0b,[],{seconds:3})}catch{}} // It may restart before it answers.
  async write(image,report){
   report('Erasing the old firmware. This can sit still for a while.',35);
-  await this.command(2,[START,image.length,0],{seconds:180});
+  await this.command(2,[START,image.length,0],{seconds:300});
   await this.command(4,[START,image.length,0],{data:1,seconds:30});
   for(let i=0;i<image.length;i+=this.packet){
    if(this.link.queue.length)throw new Halt('The DUO stopped the transfer.');

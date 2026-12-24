@@ -23,7 +23,7 @@ data['kick']=encode([int(23500*math.sin(6.283*(64*t+4*(1-math.exp(-46*t))))*math
 data['hat']=encode([int(11300*rng.uniform(-1,1)*math.exp(-42*t)) for t in time])
 sys.path.insert(0,str(here.parent/'docs/art'))
 sys.dont_write_bytecode=True
-from make_art import INK,SPRITES,SONGS,duet_steps
+from make_art import INK,SPRITES,SONGS,guide_steps
 images={}
 if not args.play_only:
     sys.path.insert(0,str(here.parent/'helper'))
@@ -33,20 +33,20 @@ if not args.play_only:
         raw=file.read_bytes();_,digest,commit=IMAGES[kind]
         if hashlib.sha256(raw).hexdigest()!=digest: raise SystemExit(f'{file} does not match the fingerprint in helper/device.py')
         images[kind]={'sha256':digest,'commit':commit,'size':len(raw),'version':VERSION if kind=='install' else '2.3.0-rc1','data':base64.b64encode(gzip.compress(raw,9,mtime=0)).decode()}
-    # The one part of our image that may differ from the release: room for two pad sounds.
+    # The one part of our image that may differ from the release: room for two pad sounds on each voice.
     # Keep this layout in step with user_pads.h. When a new release comes out, this one
     # moves to OLDER and still needs its pads entry, or Windows can't recognize it.
-    raw=args.firmware.read_bytes();tag=b'ODD-USER-PADS-01';at=raw.find(tag);frames=33075
-    if raw.count(tag)!=1 or any(raw[at+16:at+24+4*frames]) or at+24+4*frames>len(raw): raise SystemExit('Check the pad sound space in the firmware')
-    images['install']['pads']={'at':at+16,'frames':frames}
+    raw=args.firmware.read_bytes();tag=b'ODD-USER-PADS-02';at=raw.find(tag);frames=33075;size=16*4+16*frames
+    if raw.count(tag)!=1 or any(raw[at+16:at+16+size]) or at+16+size>len(raw): raise SystemExit('Check the pad sound space in the firmware')
+    images['install']['pads']={'at':at+16,'size':size,'frames':frames}
     images['older']=[]
     for version,commit,size,digest,*pads in OLDER:
         old={'version':version,'commit':commit,'size':size,'sha256':digest}
-        if pads: old['pads']=dict(zip(('at','frames'),pads))
+        if pads: old['pads']=dict(zip(('at','size'),pads))
         images['older'].append(old)
 names=['duo','ocarina','harp','arcade','frog','flute','bell','cat','seed','slidertree','knob']
 art={'ink':INK,'sprites':{n:SPRITES[n].strip('\n').split('\n') for n in names}}
-art['sprites'].update({f'duet{i+1}':rows for i,rows in enumerate(duet_steps())})
+art['sprites'].update({name+str(i+1):rows for name,steps in zip(('duet','lock'),guide_steps()) for i,rows in enumerate(steps)})
 font=base64.b64encode((here/'pixel.woff2').read_bytes()).decode()
 songs=[]
 arrangements=json.loads((here/'lessons.json').read_text())

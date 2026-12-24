@@ -2,6 +2,26 @@
 
 Every version is an experimental alpha. Read the [disclaimer](DISCLAIMER.md) before you install one.
 
+## 0.1.0-alpha.7
+
+December 24, 2026
+
+**New**
+
+- **Your own sounds on every voice.** Both pads on all eight voices can play noises of your own, up to 16 sounds of 1.5 seconds. Pads you leave alone keep their standard sounds. [How it works](docs/PLAY.md#put-your-own-sounds-on-the-pads).
+- **Lock mode** for the Ocarina, on the DUO. Tap a key and it rings until you tap it again, so your hands are free to bend it. [How it works](docs/PLAY.md#lock-mode). Thanks to the DUO player on Dato's forum who suggested it.
+
+**Changed**
+
+- In a duet, the loop now holds its pitch and the red arrows move only your keys. Pitch a loop down for a bass line, then solo above it.
+- The red arrows also move a note that lock is holding.
+- The firmware is about a third bigger, so installing takes longer. It stays clear of the part of memory where newer Dato firmware keeps its settings.
+- Duet mode, lock mode and your own sounds have now been played on one real DUO.
+
+## 0.1.0-alpha.6
+
+A test build, never released. The first version of lock mode.
+
 ## 0.1.0-alpha.5
 
 December 24, 2026

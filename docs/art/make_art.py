@@ -651,15 +651,15 @@ def select():
     a.save('select.svg')
 
 
-def duet_steps():
-    """Four DUOs, one for each step of a duet: rows of ink, 60 wide and 50 tall."""
+def guide_steps():
+    """Four DUOs for a duet, then four for lock: rows of ink, 60 wide and 50 tall."""
     def put(px, rows, x, y):
         for j, row in enumerate(rows):
             for i, c in enumerate(row):
                 if c != '.' and 0 <= y + j < 50:
                     px[y + j][x + i] = c
 
-    def step(arrows=False, ring=None, play=None, keys=False, hands=(), notes=()):
+    def step(arrows=False, ring=None, play=None, keys=False, lit=None, hands=(), notes=()):
         px = [list(r) for r in duo_front(arrows, False)] + [['.'] * 60 for _ in range(6)]
         for i, c in enumerate(ring or ''):
             cx, cy = map(round, ring_spot(i, 29.5, 20.5, 9.6))
@@ -675,7 +675,7 @@ def duet_steps():
         for i in range(10):
             for y in range(36, 42):
                 for dx in (0, 2):
-                    if keys:
+                    if keys or i == lit:
                         px[y][x + dx] = 'rygbp'[i % 5]
             x += 7 if i in (1, 4, 6) else 4
         for name, places in (('note', notes), ('hand', hands)):
@@ -690,27 +690,44 @@ def duet_steps():
     return [step(ring='g' * 8, play='g', hands=[(26, 22)]),
             step(arrows=True, ring='g' * 8, play='g', hands=[(7, 31), (42, 31)]),
             step(ring=every, play='g', hands=[(blue[0] - 4, blue[1] + 2)]),
-            step(ring='g' * 8, play='b', keys=True, hands=[(26, 35)], notes=[(12, 25), (43, 23)])]
+            step(ring='g' * 8, play='b', keys=True, hands=[(26, 35)], notes=[(12, 25), (43, 23)])], [
+            step(arrows=True, ring='b' * 8, play='b', hands=[(7, 31), (42, 31)]),
+            step(ring=every, play='b', hands=[(blue[0] - 4, blue[1] + 2)]),
+            step(ring='b' * 8, play='b', lit=4, hands=[(22, 38)], notes=[(12, 25)]),
+            step(ring='b' * 8, play='b', lit=4, notes=[(10, 25), (22, 27), (34, 25), (44, 21)])]
 
 
 DUET = [('g', 'PLAY A LOOP', 'press the middle button'), ('r', 'HOLD BOTH', 'red arrows, 2 seconds. let go.'),
         ('b', 'HOLD A COLOR', 'for 1 second'), ('t', 'SOLO!', 'the loop keeps its voice')]
 
 
+LOCK = [('r', 'HOLD BOTH', 'red arrows, 2 seconds. let go.'), ('b', 'TAP BLUE', 'in a duet, hold it for 1 second'),
+        ('g', 'TAP A KEY', 'it rings on. tap again to stop'), ('t', 'BEND IT!', 'slide Detune with a free hand')]
+
+
 def duet():
-    a = Scene(1000, 1130, 'Duet mode in four steps. 1: play a loop. 2: hold both red arrow buttons for 2 seconds, then let go. '
-              '3: hold a color for 1 second. 4: solo. The loop keeps its voice. To stop, open the colors again and tap any one.')
+    guide('duet.svg', 'DUET MODE', DUET, guide_steps()[0], 'BACK TO ONE VOICE: open the colors again and tap any one.',
+          'Duet mode in four steps. 1: play a loop. 2: hold both red arrow buttons for 2 seconds, then let go. '
+          '3: hold a color for 1 second. 4: solo. The loop keeps its voice. To stop, open the colors again and tap any one.')
+    guide('lock.svg', 'LOCK MODE', LOCK, guide_steps()[1], 'START WITH the ocarina, loop stopped. Or start in a duet.',
+          'Lock mode in four steps, starting with the ocarina on your keys and the loop stopped, or in a duet. '
+          '1: hold both red arrow buttons for 2 seconds, then let go. 2: tap blue, or in a duet hold it for 1 second. '
+          '3: tap a key. It rings until you tap it again. 4: slide Detune with a free hand to bend it.')
+
+
+def guide(file, heading, words, pictures, footer, label):
+    a = Scene(1000, 1130, label)
     a.stars(30, 80, 19)
-    a.title('DUET MODE', 24, 7, 'ygtbPpo')
-    for i, ((ink, verb, line), rows) in enumerate(zip(DUET, duet_steps())):
+    a.title(heading, 24, 7, 'ygtbPpo')
+    for i, ((ink, verb, line), rows) in enumerate(zip(words, pictures)):
         x, y = 20 + i % 2 * 490, 100 + i // 2 * 485
         a.panel(x, y, 470, 465, INK[ink])
         a.title(str(i + 1), y + 16, 7, ink, x + 18, shadow=False)
         a.title(verb, y + 22, 5, ink, x + 76, shadow=False)
         a.grid(rows, x + 25, y + 74, 7)
         a.text(line, x + 235, y + 447, 23, weight=800)
-    a.text('BACK TO ONE VOICE: open the colors again and tap any one.', 500, 1098, 23, '#a4d8ff', weight=800)
-    a.save('duet.svg')
+    a.text(footer, 500, 1098, 23, '#a4d8ff', weight=800)
+    a.save(file)
 
 
 def songbook():

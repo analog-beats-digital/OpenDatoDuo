@@ -62,18 +62,19 @@ function draw(){
  }
  $('.lcd').classList.toggle('sing',active.size>0);frame=active.size&&!$('#play').hidden?requestAnimationFrame(draw):0
 }
-// The Ocarina's pads can play the owner's sounds. pads.js fills these in.
-const ownPads=[null,null];
-const padId=i=>ownPads[i]?'own'+i:voices[1][8+i];
-const padName=i=>ownPads[i]?.name||voices[1][3+i];
+// Every voice's two pads can play the owner's sounds. pads.js fills these in.
+const ownPads=voices.map(()=>[null,null]);
+const anyOwn=()=>ownPads.some(two=>two.some(Boolean));
+const padId=(i,v=selected)=>ownPads[v][i]?'own'+v+i:voices[v][8+i];
+const padName=(i,v=selected)=>ownPads[v][i]?.name||voices[v][3+i];
 function padLabels(){
  for(const [i,id,key] of [[0,'#left','Z'],[1,'#right','X']]){
-  const b=document.createElement('b');b.textContent=key;$(id).replaceChildren(b,selected===1?padName(i):voices[selected][3+i])
+  const b=document.createElement('b');b.textContent=key;$(id).replaceChildren(b,padName(i))
  }
 }
 function pcm(id){
  if(!cache[id]&&id.startsWith('own')){
-  const own=ownPads[+id[3]].pcm,b=ctx.createBuffer(1,own.length,22050),d=b.getChannelData(0);
+  const own=ownPads[+id[3]][+id[4]].pcm,b=ctx.createBuffer(1,own.length,22050),d=b.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=own[i]/32768;
   cache[id]=b
  }
@@ -130,7 +131,7 @@ function play(k,ms=0,rate=1,part=null){
   n.tune(s)
  }
  if(pad){
-  const clip=voice===1?padId(k-10):v[k-2];sample(clip,rate);ms=pcm(clip).duration*1000/rate;if(!part)$('#pitch').textContent=voice===1?padName(k-10):v[k-7]
+  const clip=padId(k-10,voice);sample(clip,rate);ms=pcm(clip).duration*1000/rate;if(!part)$('#pitch').textContent=padName(k-10)
  }else{
   const p=noteOf(voice,k),hz=freq(p);if(!part)$('#pitch').textContent=label(p+([1,5].includes(voice)?12:0));
   switch(voice){

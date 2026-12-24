@@ -25,8 +25,8 @@ cd source
 GIT_CEILING_DIRECTORIES="$dest" git apply --no-index "$here/firmware.patch"
 cat >brains2/cmake/add_git_defines.cmake <<'CMAKE'
 add_definitions("-DGIT_BRANCH=\"opendatoduo\"")
-add_definitions("-DGIT_HASH=\"od010a5\"")
-add_definitions("-DGIT_TAG=\"0.1.0-alpha.5\"")
+add_definitions("-DGIT_HASH=\"od010a7\"")
+add_definitions("-DGIT_TAG=\"0.1.0-alpha.7\"")
 CMAKE
 uv run --no-project --with numpy==2.2.6 python "$here/sounds.py" .
 cmake -S shared/duo/test -B tests

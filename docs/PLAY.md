@@ -32,12 +32,27 @@ Nothing you play in a duet is recorded. To try one without a DUO, press **Start 
 | **Lights** | The ring turns its color | The play button turns yours |
 | **Controls** | Step buttons mute and unmute. Tempo and Length follow it | All ten keys, both pads, Wave, Freq, Release, Detune and Res |
 | **Sound** | Keeps the slider, Glide and Accent settings you left it with | Changes as you play |
+| **Pitch** | Holds the pitch it had when the duet began | The red arrows move only your keys |
 
-Volume, Delay, Crush and the red arrows change both.
+Volume, Delay and Crush change both. When the duet ends, your keys go back to the loop's pitch.
 
 - **Original DUO** uses different notes from the other voices. In a duet with one of them, it plays one semitone lower so they fit. Your steps aren't changed, and it goes back up when the duet ends.
 - **Over MIDI**, both voices send on the same channel. A keyboard plugged into the DUO plays your voice, not the loop's.
 - **After switching off**, the DUO starts with one voice, the loop's.
+
+## Lock mode
+
+Tap an Ocarina key and the note rings until you tap it again. Your hands are free to bend it with Detune. It's good for slow songs and for small hands.
+
+<p align="center"><img src="art/lock.svg" width="720" alt="Lock mode in four steps. 1: hold both red arrows for 2 seconds, then let go. 2: tap blue, or in a duet hold it for 1 second. 3: tap a key and it rings on. 4: slide Detune to bend it."></p>
+
+- **A short way to remember it:** tap a color to change everything, hold it to change only your keys. Picking blue again when you already have it turns lock on or off.
+- **Move the note:** tap another key. The red arrows shift it too.
+- **Lights:** with lock on, the keys go dim and the ringing one stays bright.
+- **With one voice**, lock waits while the loop plays, because they share that voice. Pressing play ends the ringing note. In a duet, both go on together.
+- **Turn it off** the same way, or pick another voice.
+
+Lock works on the Ocarina, on a real DUO. The web app doesn't have it.
 
 ## Start here
 
@@ -92,7 +107,7 @@ The numbers are semitones. This works on voices 2 to 8. If a pad feels backwards
 
 ## Put your own sounds on the pads
 
-Open the web app's **Sounds** tab to swap the Ocarina's two pads, Eureka and Yoo-bip, for noises of your own. Choose an audio file or record one, then trim it to 1.5 seconds or less. It plays on the page right away. To hear it on the DUO, install again from the **Install** tab. That replaces the whole firmware, with the same risks as the first time. Your own sounds haven't been confirmed on a real DUO yet.
+Open the web app's **Sounds** tab to swap the two pads of any voice for noises of your own. Pick the voice, then choose an audio file or record one, then trim it to 1.5 seconds or less. It plays on the page right away. To hear it on the DUO, install again from the **Install** tab. That replaces the whole firmware, with the same risks as the first time. It has worked on one real DUO. Any pad you leave alone keeps its standard sound.
 
 Please only use sounds you made or have permission to use. They stay in your browser and nothing is uploaded.
 

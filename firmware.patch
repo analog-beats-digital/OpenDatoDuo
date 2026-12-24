@@ -51,14 +51,24 @@ index 0000000..28d657b
 +}
 +}
 diff --git a/brains2/apps/duo/duo-firmware/src/DrumSynth.h b/brains2/apps/duo/duo-firmware/src/DrumSynth.h
-index 51afa7f..f72aaf4 100644
+index 51afa7f..ffc6927 100644
 --- a/brains2/apps/duo/duo-firmware/src/DrumSynth.h
 +++ b/brains2/apps/duo/duo-firmware/src/DrumSynth.h
-@@ -37,10 +37,28 @@ void drum_init() {
+@@ -37,10 +37,38 @@ void drum_init() {
  }
  
  void kick_noteon(uint8_t velocity) {
 +  AudioNoInterrupts();
++#ifdef DUO_BOOM_PCM
++  // The owner's sound for this voice comes first.
++  if (explosion.start_own(Instruments::slot(live_voice()), velocity)) {
++    left_pad.sound.stop();
++    AudioInterrupts();
++    kick_playing = true;
++    kick_on_time = millis();
++    return;
++  }
++#endif
 +  const bool themed = left_pad.sound.pad(live_voice(), false, velocity);
 +  AudioInterrupts();
 +  if (themed) {
@@ -84,7 +94,7 @@ index 51afa7f..f72aaf4 100644
    //change Kick parameters here
    kick_drum1.length(kick_duration);
    kick_drum1.frequency(velocity/4+40);
-@@ -53,12 +71,30 @@ void kick_noteon(uint8_t velocity) {
+@@ -53,12 +81,40 @@ void kick_noteon(uint8_t velocity) {
  void kick_noteoff() {
    AudioNoInterrupts();
    //sidechain on the pulse osc
@@ -96,6 +106,16 @@ index 51afa7f..f72aaf4 100644
  
  void hat_noteon(uint8_t velocity) {
 +  AudioNoInterrupts();
++#ifdef DUO_CHIRP_PCM
++  // The owner's sound for this voice comes first.
++  if (chirp.start_own(Instruments::slot(live_voice()), Pad::chirp_position(velocity))) {
++    right_pad.sound.stop();
++    AudioInterrupts();
++    hat_playing = true;
++    hat_on_time = millis();
++    return;
++  }
++#endif
 +  const bool themed = right_pad.sound.pad(live_voice(), true, velocity);
 +  AudioInterrupts();
 +  if (themed) {
@@ -117,7 +137,7 @@ index 51afa7f..f72aaf4 100644
    hat_snappy.noteOn();
   }
 diff --git a/brains2/apps/duo/duo-firmware/src/Leds.h b/brains2/apps/duo/duo-firmware/src/Leds.h
-index c466307..1edf9c0 100644
+index c466307..b306d70 100644
 --- a/brains2/apps/duo/duo-firmware/src/Leds.h
 +++ b/brains2/apps/duo/duo-firmware/src/Leds.h
 @@ -47,6 +47,28 @@ const CRGB COLORS[] = {
@@ -170,12 +190,15 @@ index c466307..1edf9c0 100644
      delay(20);
      FastLED.show();
    }
-@@ -119,12 +143,12 @@ void led_deinit() {
+@@ -119,12 +143,15 @@ void led_deinit() {
  // Updates the LED colour and brightness to match the stored sequence
  void led_update() {
    for (uint16_t i = 0; i < 10; i++) {
 -    physical_leds[i + 9] = COLORS[SCALE[i] % 24];
 +    physical_leds[i + 9] = note_color(SCALE[i]);
++    // Lock is on: the keys go dim, and the ringing one stays bright.
++    if (note_lock.on && (duet || !sequencer.is_running()) && !note_lock.ringing(i))
++      physical_leds[i + 9].fadeLightBy(215);
    }
  
    for (int l = 0; l < Sequencer::NUM_STEPS; l++) {
@@ -185,7 +208,7 @@ index c466307..1edf9c0 100644
      } else {
        leds(l) = CRGB::Black;
      }
-@@ -137,7 +161,7 @@ void led_update() {
+@@ -137,7 +164,7 @@ void led_update() {
    }
  
    if (sequencer.is_running()) {
@@ -194,7 +217,7 @@ index c466307..1edf9c0 100644
    } else {
      if (sequencer.note_playing()) {
        leds(Sequencer::wrapped_step(cur_seq_step)) = LED_WHITE;
-@@ -149,13 +173,13 @@ void led_update() {
+@@ -149,13 +176,13 @@ void led_update() {
  
        // Toggle between fading play button or current step.
        if (fade_play) {
@@ -211,7 +234,7 @@ index c466307..1edf9c0 100644
            leds(cur_seq_step) = LED_WHITE;
            leds(cur_seq_step) = leds(cur_seq_step).fadeLightBy(fade_val);
 diff --git a/brains2/apps/duo/duo-firmware/src/Synth.h b/brains2/apps/duo/duo-firmware/src/Synth.h
-index 2cc0e1a..8c061b3 100644
+index 2cc0e1a..87d6fe7 100644
 --- a/brains2/apps/duo/duo-firmware/src/Synth.h
 +++ b/brains2/apps/duo/duo-firmware/src/Synth.h
 @@ -15,12 +15,35 @@
@@ -480,10 +503,10 @@ index 2cc0e1a..8c061b3 100644
 +  right_pad.sound.stop();
 +  audition_bank.sound.note(live, midi_note_to_frequency(PlayModes::notes[live][0]));
 +#ifdef DUO_BOOM_PCM
-+  if (live != PlayModes::Ocarina) explosion.stop();
++  explosion.stop();
 +#endif
 +#ifdef DUO_CHIRP_PCM
-+  if (live != PlayModes::Ocarina) chirp.stop();
++  chirp.stop();
 +#endif
 +  configure_voice(live, preview_breath, preview_first, preview_second, preview_mix, preview_env);
 +  const bool harmonic = PlayModes::uses_harmonic_pair(live);
@@ -895,10 +918,10 @@ index 0000000..bb5c369
 +  }
 +};
 diff --git a/brains2/apps/duo/globals.h b/brains2/apps/duo/globals.h
-index a85fc5b..e9f78c3 100644
+index a85fc5b..8b798f2 100644
 --- a/brains2/apps/duo/globals.h
 +++ b/brains2/apps/duo/globals.h
-@@ -6,8 +6,15 @@ const uint8_t FIRMWARE_VERSION[] = {1, 2, 0};
+@@ -6,8 +6,17 @@ const uint8_t FIRMWARE_VERSION[] = {1, 2, 0};
  int MIDI_CHANNEL = 1;
  
  // Musical settings
@@ -906,6 +929,8 @@ index a85fc5b..e9f78c3 100644
 -const uint8_t SCALE_OFFSET_FROM_C3[]{1, 3, 6, 8, 10, 13, 15, 18, 20, 22};
 +#include "instrument_selector.h"
 +#include "duet.h"
++#include "lock.h"
++NoteLock note_lock;
 +Instruments::Selector selector;
 +PlayModes::Mode voice = PlayModes::Factory;  // the loop, and the keys too outside a duet
 +PlayModes::Mode solo_voice = PlayModes::Factory;  // the keys during a duet
@@ -916,7 +941,19 @@ index a85fc5b..e9f78c3 100644
  
  #define HIGH_SAMPLE_RATE 44100.0f
  #define LOW_SAMPLE_RATE 2489.0f
-@@ -36,8 +43,11 @@ bool power_flag = true;
+@@ -23,7 +32,10 @@ float osc_pulse_frequency = 0.;
+ float osc_pulse_target_frequency = 0.;
+ float osc_saw_target_frequency = 0.;
+ uint8_t osc_pulse_midi_note = 0;
+-int transpose = 0;
++int transpose = 0;       // the red arrows
++int loop_transpose = 0;  // where they stood when the duet began
++// In a duet the arrows move only the keys. The loop holds its pitch.
++inline int loop_pitch() { return duet ? loop_transpose : transpose; }
+ bool random_flag = 0;
+ bool dfu_flag = 0;
+ bool in_setup = true;
+@@ -36,9 +48,12 @@ bool power_flag = true;
  
  #include "shared/duo/synth_params.h"
  synth_parameters synth;
@@ -924,10 +961,12 @@ index a85fc5b..e9f78c3 100644
 +synth_parameters loop_synth;
  
  void sequencer_note_on(uint8_t midi_note, uint8_t velocity) {
+-  note_on(midi_note + transpose, velocity, true);
 +  if (duet) midi_note = Duet::fit(midi_note, voice, solo_voice);
-   note_on(midi_note + transpose, velocity, true);
++  note_on(midi_note + loop_pitch(), velocity, true);
  }
  #include "shared/duo/seq.h"
+ 
 diff --git a/brains2/apps/duo/instrument_selector.h b/brains2/apps/duo/instrument_selector.h
 new file mode 100644
 index 0000000..da6e2b0
@@ -1026,8 +1065,43 @@ index 0000000..da6e2b0
 +  }
 +};
 +}
+diff --git a/brains2/apps/duo/lock.h b/brains2/apps/duo/lock.h
+new file mode 100644
+index 0000000..2823b50
+--- /dev/null
++++ b/brains2/apps/duo/lock.h
+@@ -0,0 +1,29 @@
++#pragma once
++#include <stdint.h>
++#include "play_modes.h"
++
++// Lock, for the Ocarina: tap a key and it rings until you tap it again, so your hands
++// are free for Detune. It only remembers what rings. main.cpp starts and stops the sound.
++class NoteLock {
++  int8_t key = -1;  // the ringing key, or -1
++  int shift = 0;    // the transpose it sounds with
++public:
++  bool on = false;
++  uint8_t note = 0;
++
++  // Picking the Ocarina again switches lock. Any other pick ends it.
++  void pick(PlayModes::Mode now, PlayModes::Mode next, bool same_part) {
++    on = same_part && now == next && next == PlayModes::Ocarina && !on;
++  }
++  bool ringing() const { return key >= 0; }
++  bool ringing(uint8_t k) const { return key == k; }
++  void ring(uint8_t k, uint8_t n, int transpose) { key = k; note = n; shift = transpose; }
++  void clear() { key = -1; }
++  // True once for each change of the red arrows. `from` is the pitch heard until now.
++  bool moved(int transpose, uint8_t &from) {
++    if (!ringing() || shift == transpose) return false;
++    from = note + shift;
++    shift = transpose;
++    return true;
++  }
++};
 diff --git a/brains2/apps/duo/main.cpp b/brains2/apps/duo/main.cpp
-index 0e4d95d..87b9fb8 100644
+index 0e4d95d..2cf84d6 100644
 --- a/brains2/apps/duo/main.cpp
 +++ b/brains2/apps/duo/main.cpp
 @@ -1,4 +1,5 @@
@@ -1036,19 +1110,21 @@ index 0e4d95d..87b9fb8 100644
  
  #include "syscall_stubs.h"
  #include "lib/board_init.h"
-@@ -43,19 +44,31 @@ TempoHandler tempo_handler;
+@@ -43,19 +44,38 @@ TempoHandler tempo_handler;
  #include "shared/duo/Sequencer.h"
  #include "duo-firmware/src/Synth.h"
  
 +static void keys_on(uint8_t note, uint8_t velocity);
 +static void keys_off(uint8_t note);
 +static void drop_keys();
++static void end_ring();
++static bool can_lock();
 +
 +// A MIDI keyboard plays the same voice as the DUO's own keys.
 +static void midi_keys_on(uint8_t, uint8_t note, uint8_t velocity) { keys_on(note, velocity); }
 +static void midi_keys_off(uint8_t, uint8_t note, uint8_t) { keys_off(note); }
 +static void midi_control(uint8_t channel, uint8_t number, uint8_t value) {
-+  if (duet && channel == MIDI_CHANNEL && number == 123) drop_keys();
++  if ((duet || note_lock.ringing()) && channel == MIDI_CHANNEL && number == 123) drop_keys();
 +  midi_handle_cc(channel, number, value);
 +}
 +
@@ -1056,6 +1132,11 @@ index 0e4d95d..87b9fb8 100644
    tempo_handler.midi_clock_received();
  }
  
++static void midi_start() {
++  if (!duet) end_ring();  // or the loop would record it
++  sequencer_start_from_MIDI();
++}
++
  static void midi_init() {
    MIDI::init(
 -      MIDI::Callbacks{.note_on = midi_note_on,
@@ -1063,15 +1144,17 @@ index 0e4d95d..87b9fb8 100644
 +      MIDI::Callbacks{.note_on = midi_keys_on,
 +                         .note_off = midi_keys_off,
                           .clock = midi_handle_clock,
-                          .start = sequencer_start_from_MIDI,
-                          .cont = sequencer_start_from_MIDI,
+-                         .start = sequencer_start_from_MIDI,
+-                         .cont = sequencer_start_from_MIDI,
++                         .start = midi_start,
++                         .cont = midi_start,
                           .stop = sequencer_stop,
 -                         .cc = midi_handle_cc,
 +                         .cc = midi_control,
                           .sysex = midi_handle_sysex});
  }
  
-@@ -72,45 +85,102 @@ static const int led_order[NUM_LEDS] = {1,  2,  3,  4,  5,  6,  7,  8,  9,  10,
+@@ -72,45 +92,140 @@ static const int led_order[NUM_LEDS] = {1,  2,  3,  4,  5,  6,  7,  8,  9,  10,
  #include "duo-firmware/src/DrumSynth.h"
  #include "drums.h"
  
@@ -1097,9 +1180,6 @@ index 0e4d95d..87b9fb8 100644
 +  p.playing = midi_note;
  
 -  note_is_playing = midi_note;
--
--  if (enabled) {
--    AudioNoInterrupts();
 +  AudioNoInterrupts();
 +  p.dc.amplitude(velocity / 127.); // DC amplitude controls filter env amount.
 +  p.note = midi_note;
@@ -1118,16 +1198,17 @@ index 0e4d95d..87b9fb8 100644
 +  }
 +  AudioInterrupts();
  
+-  if (enabled) {
+-    AudioNoInterrupts();
++  MIDI::sendNoteOn(midi_note, velocity, MIDI_CHANNEL);
++  voice_on(p);
++}
+ 
 -    dc1.amplitude(velocity / 127.); // DC amplitude controls filter env amount.
 -    osc_pulse_midi_note = midi_note;
 -    osc_pulse_target_frequency = (int)midi_note_to_frequency(midi_note);
 -    // Detune OSC2
 -    osc_saw.frequency(detune(osc_pulse_midi_note, detune_amount));
-+  MIDI::sendNoteOn(midi_note, velocity, MIDI_CHANNEL);
-+  voice_on(p);
-+}
- 
--    AudioInterrupts();
 +// The same glide as pitch_update(), for one voice at a time.
 +static void part_pitch(Part &p) {
 +  const float saw = detune(p.note, p.knobs.detune);
@@ -1139,6 +1220,18 @@ index 0e4d95d..87b9fb8 100644
 +    p.pulse_hz += (p.pulse_target - p.pulse_hz) * .3f;
 +    p.glided = millis();
 +  }
++}
+ 
+-    AudioInterrupts();
++// Moves a sounding note to another pitch without starting it again.
++static void part_move(Part &p, uint8_t midi_note) {
++  const Part &other = &p == &loop_part ? solo_part : loop_part;
++  MIDI::sendNoteOn(midi_note, p.knobs.accent ? 127 : Sequencer::INITIAL_VELOCITY, MIDI_CHANNEL);
++  if (other.playing != p.playing) MIDI::sendNoteOff(p.playing, 0, MIDI_CHANNEL);
++  AudioNoInterrupts();
++  p.playing = p.note = midi_note;
++  p.pulse_target = midi_note_to_frequency(midi_note);
++  AudioInterrupts();
 +}
  
 -    MIDI::sendNoteOn(midi_note, velocity, MIDI_CHANNEL);
@@ -1158,7 +1251,6 @@ index 0e4d95d..87b9fb8 100644
 -    envelope1.noteOff();
 -    envelope2.noteOff();
 -    note_is_playing = 0;
--  }
 +void note_off() { part_off(loop_part); }
 +
 +// The keys. Outside a duet they go through the sequencer, which records them.
@@ -1175,8 +1267,8 @@ index 0e4d95d..87b9fb8 100644
 +  if (!duet) return sequencer.hold_note(note, velocity);
 +  solo_keys.press(note);
 +  solo_sound(note, velocity);
- }
- 
++}
++
 +static void keys_off(uint8_t note) {
 +  if (!duet) return sequencer.release_note(note);
 +  const int next = solo_keys.release(note);
@@ -1191,13 +1283,40 @@ index 0e4d95d..87b9fb8 100644
 +    solo_keys.clear();
 +  } else {
 +    sequencer.release_all_notes();
-+  }
+   }
 +  for (auto &pitch : held_pitch) pitch = 0;
++  note_lock.clear();
++}
++
++// With one voice, a running loop needs that voice for itself. Keys work as usual then.
++static bool can_lock() { return note_lock.on && (duet || !sequencer.is_running()); }
++
++static void end_ring() {
++  if (!note_lock.ringing()) return;
++  note_lock.clear();
++  keys_off(note_lock.note);
++}
++
++// Tap a key to ring it, tap another to move there, tap the same one to stop.
++static void lock_key(uint8_t key, uint8_t note) {
++  const bool stop = note_lock.ringing(key);
++  end_ring();
++  if (stop) return;
++  keys_on(note, Sequencer::INITIAL_VELOCITY);
++  note_lock.ring(key, note, transpose);
+ }
+ 
++// The red arrows move a ringing note too.
++static void update_ring() {
++  uint8_t from;
++  if (!note_lock.moved(transpose, from)) return;
++  Part &p = duet ? solo_part : loop_part;
++  if (p.playing == from) part_move(p, note_lock.note + transpose);
 +}
  
  static void pots_read() {
    synth.speed = potRead(TEMPO_POT);
-@@ -127,6 +197,8 @@ static void pots_read() {
+@@ -127,6 +242,8 @@ static void pots_read() {
    synth.crush = pinRead(BITC_PIN);
    synth.accent = pinRead(ACCENT_PIN);
    synth.delay = pinRead(DELAY_PIN);
@@ -1206,7 +1325,7 @@ index 0e4d95d..87b9fb8 100644
  }
  
  static void power_off() {
-@@ -157,6 +229,37 @@ static void power_off() {
+@@ -157,6 +274,44 @@ static void power_off() {
  
  bool is_power_on() { return power_flag; }
  
@@ -1217,7 +1336,12 @@ index 0e4d95d..87b9fb8 100644
 +
 +// Tap a color: the loop and the keys share that voice.
 +static void choose_voice(uint8_t step, PlayModes::Mode next) {
-+  if (duet) drop_keys();
++  end_ring();
++  note_lock.pick(voice, next, !duet);
++  if (duet) {
++    drop_keys();
++    transpose = loop_transpose;  // the keys rejoin the loop where it is
++  }
 +  duet = false;
 +  voice = next;
 +  loop_synth = synth;
@@ -1227,9 +1351,11 @@ index 0e4d95d..87b9fb8 100644
 +  SNVS->LPGPR[3] = Instruments::tag + step;
 +}
 +
-+// Hold a color: only the keys change. The loop keeps its voice and its sliders.
++// Hold a color: only the keys change. The loop keeps its voice, its sliders and its pitch.
 +static void choose_solo(PlayModes::Mode next) {
++  note_lock.pick(solo_voice, next, duet);
 +  drop_keys();
++  if (!duet) loop_transpose = transpose;
 +  duet = true;
 +  solo_voice = next;
 +  set_keyboard(next);
@@ -1244,7 +1370,7 @@ index 0e4d95d..87b9fb8 100644
  static void process_key(const char k, const char state) {
    switch (state) { // Report active key state : IDLE,
                     // PRESSED, HOLD, or RELEASED
-@@ -165,11 +268,24 @@ static void process_key(const char k, const char state) {
+@@ -165,35 +320,47 @@ static void process_key(const char k, const char state) {
          if (in_setup) {
            midi_set_channel((k - KEYB_0) + 1);
          } else {
@@ -1252,8 +1378,12 @@ index 0e4d95d..87b9fb8 100644
 +          // Release the original pitch even when a selector change happens mid-note.
 +          uint8_t note = SCALE[k - KEYB_0];
 +          if (duet) note = Duet::fit(note, voice, solo_voice);
-+          held_pitch[k - KEYB_0] = note;
-+          keys_on(note, Sequencer::INITIAL_VELOCITY);
++          if (can_lock()) {
++            lock_key(k - KEYB_0, note);
++          } else {
++            held_pitch[k - KEYB_0] = note;
++            keys_on(note, Sequencer::INITIAL_VELOCITY);
++          }
          }
        } else if (k <= STEP_8 && k >= STEP_1) {
          const uint8_t step = k - STEP_1;
@@ -1271,7 +1401,8 @@ index 0e4d95d..87b9fb8 100644
            leds(step) = CRGB::Black;
          }
        } else if (k == BTN_SEQ2) {
-@@ -177,16 +293,8 @@ static void process_key(const char k, const char state) {
+         if (!sequencer.is_running()) {
++          if (!duet) end_ring();
            sequencer.advance();
          }
          double_speed = true;
@@ -1290,7 +1421,16 @@ index 0e4d95d..87b9fb8 100644
        } else if (k == BTN_SEQ1) {
          if (sequencer.is_running()) {
            random_flag = true;
-@@ -219,23 +327,17 @@ static void process_key(const char k, const char state) {
+         } else {
++          if (!duet) end_ring();
+           sequencer_randomize_step_offset(sequencer);
+         }
+       } else if (k == SEQ_START) {
++        if (!duet) end_ring();
+         sequencer_toggle_start();
+       }
+       break;
+@@ -219,23 +386,17 @@ static void process_key(const char k, const char state) {
        break;
      case RELEASED:
        if (k <= KEYB_9 && k >= KEYB_0) {
@@ -1323,7 +1463,7 @@ index 0e4d95d..87b9fb8 100644
        } else if (k == BTN_SEQ1) {
          random_flag = false;
        } else if (k == SEQ_START) {
-@@ -247,9 +349,7 @@ static void process_key(const char k, const char state) {
+@@ -247,9 +408,7 @@ static void process_key(const char k, const char state) {
        }
        break;
      case IDLE:
@@ -1334,7 +1474,7 @@ index 0e4d95d..87b9fb8 100644
        break;
    }
  }
-@@ -314,15 +414,20 @@ static void main_loop(){
+@@ -314,15 +473,21 @@ static void main_loop(){
        if (millis() - frame_time > frame_interval) {
          frame_time = millis();
          led_update();
@@ -1348,6 +1488,7 @@ index 0e4d95d..87b9fb8 100644
 +        selector.tick(millis(), transpose);
 +        check_menu_hold();
 +        update_preview();
++        update_ring();
 +        part_pitch(loop_part); // ~30us
 +        if (duet) part_pitch(solo_part);
          synth_update(); // ~ 100us
@@ -1357,7 +1498,7 @@ index 0e4d95d..87b9fb8 100644
          headphone_jack_check();
          pots_read();
          keys_scan(); // 14 or 175us (depending on debounce)
-@@ -351,6 +456,12 @@ static void main_init(AudioAmplifier& headphone_preamp, AudioAmplifier& speaker_
+@@ -351,6 +516,12 @@ static void main_init(AudioAmplifier& headphone_preamp, AudioAmplifier& speaker_
    const uint64_t previous_frame_time = millis();
    // The order sequencer_init, button_matrix_init, led_init and midi_init is
    // important Hold a button of the keyboard at startup to select MIDI channel
@@ -1406,16 +1547,16 @@ index 0000000..8ee7678
 +}
 diff --git a/brains2/apps/duo/pad_audio.h b/brains2/apps/duo/pad_audio.h
 new file mode 100644
-index 0000000..275098f
+index 0000000..6a952bd
 --- /dev/null
 +++ b/brains2/apps/duo/pad_audio.h
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,72 @@
 +#pragma once
 +#include "pad_player.h"
 +#include "user_pads.h"
 +namespace Pad {
 +__attribute__((used, aligned(4))) static const UserPads user_pad_storage = {
-+  {'O','D','D','-','U','S','E','R','-','P','A','D','S','-','0','1'}, {0, 0}, {}
++  {'O','D','D','-','U','S','E','R','-','P','A','D','S','-','0','2'}, {}, {}
 +};
 +// The installer edits the finished image, so the compiler must not assume zeros.
 +inline const UserPads *user_pads() {
@@ -1424,33 +1565,43 @@ index 0000000..275098f
 +  return pads;
 +}
 +
++// One side's pad. It plays the Ocarina's own sound, or the owner's sound for any voice.
 +template<unsigned Frames, unsigned SampleRate>
 +class Player : public AudioStream {
 +  static_assert(UserFrames < 65535 && UserRate <= 32000, "Q16 range");
 +  static_assert(Frames < 65535 && SampleRate <= 32000, "Q16 range");
 +  const int16_t *const original;
-+  const uint8_t slot;
-+  const int16_t *pcm;
++  const uint8_t side;
++  const uint8_t *own = nullptr;
 +  uint32_t frames = Frames;
 +  Cursor cursor;
 +public:
-+  Player(const int16_t *data, uint8_t user_slot)
-+      : AudioStream(0, nullptr), original(data), slot(user_slot), pcm(data) {}
++  Player(const int16_t *data, uint8_t pad_side)
++      : AudioStream(0, nullptr), original(data), side(pad_side) {}
 +  void start(uint8_t position) {
-+    const UserPads *user = user_pads();
-+    const uint32_t length = user->frames[slot];
-+    const bool own = usable(length);
-+    pcm = own ? user->pcm[slot] : original;
-+    frames = own ? length : Frames;
-+    cursor.start(position, own ? UserRate : SampleRate);
++    own = nullptr;
++    frames = Frames;
++    cursor.start(position, SampleRate);
 +  }
++  // False if the owner has no sound here, and then nothing changes.
++  bool start_own(unsigned voice, uint8_t position) {
++    if (voice >= UserVoices) return false;
++    const UserPads *user = user_pads();
++    const uint32_t length = user->frames[voice][side];
++    if (!usable(length)) return false;
++    own = user->sound[voice][side];
++    frames = length;
++    cursor.start(position, UserRate);
++    return true;
++  }
++  bool active() const { return cursor.step; }
 +  void stop() { cursor.step = 0; }
 +  void update() override {
 +    if (!cursor.step) return;
 +    auto *block = allocate();
 +    if (!block) return;
 +    for (auto &sample : block->data)
-+      sample = cursor.next(pcm, frames);
++      sample = own ? cursor.next(own, frames) : cursor.next(original, frames);
 +    transmit(block);
 +    release(block);
 +  }
@@ -1474,12 +1625,13 @@ index 0000000..275098f
 +#endif
 diff --git a/brains2/apps/duo/pad_player.h b/brains2/apps/duo/pad_player.h
 new file mode 100644
-index 0000000..1610c8d
+index 0000000..4a0af32
 --- /dev/null
 +++ b/brains2/apps/duo/pad_player.h
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,38 @@
 +#pragma once
 +#include <stdint.h>
++#include "user_pads.h"
 +
 +namespace Pad {
 +// Q16 source frames per output frame at 22.05 -> 44.1 kHz.
@@ -1494,17 +1646,21 @@ index 0000000..1610c8d
 +  return 127 - sensor;
 +}
 +
++inline int32_t level(int16_t sample) { return sample; }
++inline int32_t level(uint8_t packed) { return unpack(packed); }
++
 +struct Cursor {
 +  uint32_t phase = 0, step = 0;
 +  void start(uint8_t position, uint32_t sample_rate = 22050) {
 +    phase = 0;
 +    step = (rate(position) * sample_rate + 11025u) / 22050u;
 +  }
-+  int16_t next(const int16_t *pcm, uint32_t frames) {
++  template<class Sample>
++  int16_t next(const Sample *pcm, uint32_t frames) {
 +    if (!step) return 0;
 +    const uint32_t index = phase >> 16;
 +    if (index >= frames) { step = 0; return 0; }
-+    const int32_t a = pcm[index], b = index + 1 < frames ? pcm[index + 1] : 0;
++    const int32_t a = level(pcm[index]), b = index + 1 < frames ? level(pcm[index + 1]) : 0;
 +    const int32_t frac = phase & 65535;
 +    phase += step;
 +    return (a * (65536 - frac) + b * frac) / 65536;
@@ -1566,29 +1722,40 @@ index 0000000..81e1b76
 +}
 diff --git a/brains2/apps/duo/user_pads.h b/brains2/apps/duo/user_pads.h
 new file mode 100644
-index 0000000..1b2bd81
+index 0000000..da7fdd9
 --- /dev/null
 +++ b/brains2/apps/duo/user_pads.h
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,32 @@
 +#pragma once
 +#include <stdint.h>
 +
-+// Room for the owner's own two Ocarina pad sounds.
-+// The web installer fills in `frames` and `pcm` and may not change any other byte.
++// Room for the owner's own sounds: two pads on each of the eight voices.
++// The web installer fills in `frames` and `sound` and may not change any other byte.
 +// Everything here is only ever played as sound. A length that makes no sense
 +// counts as empty, so bad contents can't stop the DUO from starting.
 +namespace Pad {
++constexpr unsigned UserVoices = 8;      // in the order of the menu, see Instruments::slots
 +constexpr uint32_t UserFrames = 33075;  // 1.5 seconds at 22.05 kHz
 +constexpr uint32_t UserRate = 22050;
 +struct UserPads {
 +  char tag[16];
-+  uint32_t frames[2];
-+  int16_t pcm[2][UserFrames];
++  uint32_t frames[UserVoices][2];
++  uint8_t sound[UserVoices][2][UserFrames];  // one mu-law byte per sample
 +};
-+static_assert(sizeof(UserPads) == 16 + 8 + 4 * UserFrames, "the installer relies on this layout");
++static_assert(sizeof(UserPads) == 16 + 8 * UserVoices + 2 * UserVoices * UserFrames,
++              "the installer relies on this layout");
 +
 +inline bool usable(uint32_t frames) {
 +  return frames >= 64 && frames <= UserFrames;
++}
++
++// Standard G.711 mu-law, which fits 14 bits of range in 8. Sixteen sounds at full
++// size would not leave the end of the 2 MB flash free, where newer Dato firmware
++// keeps its settings.
++inline int16_t unpack(uint8_t code) {
++  const uint8_t u = ~code;
++  const int32_t size = ((((u & 15) << 3) + 132) << ((u >> 4) & 7)) - 132;
++  return int16_t(u & 128 ? -size : size);
 +}
 +}
 diff --git a/brains2/apps/duo/voice_controls.h b/brains2/apps/duo/voice_controls.h
@@ -1799,6 +1966,20 @@ index 0000000..2d1ebec
 +  }
 +};
 +}
+diff --git a/brains2/sdk/armgcc/MIMXRT1011xxxxx_flexspi_nor.ld b/brains2/sdk/armgcc/MIMXRT1011xxxxx_flexspi_nor.ld
+index f60d6cd..9e47f16 100644
+--- a/brains2/sdk/armgcc/MIMXRT1011xxxxx_flexspi_nor.ld
++++ b/brains2/sdk/armgcc/MIMXRT1011xxxxx_flexspi_nor.ld
+@@ -36,7 +36,8 @@ MEMORY
+   m_flash_config        (RX)  : ORIGIN = 0x60000400, LENGTH = 0x00000C00
+   m_ivt                 (RX)  : ORIGIN = 0x60001000, LENGTH = 0x00001000
+   m_interrupts          (RX)  : ORIGIN = 0x60002000, LENGTH = 0x00000400
+-  m_text                (RX)  : ORIGIN = 0x60002400, LENGTH = 0x00FFDC00
++  /* The flash is 2 MB, and newer Dato firmware keeps its settings in the last 64 KB. */
++  m_text                (RX)  : ORIGIN = 0x60002400, LENGTH = 0x001EDC00
+   m_qacode              (RX)  : ORIGIN = 0x00000000, LENGTH = 0x00008000
+   m_data                (RW)  : ORIGIN = 0x20000000, LENGTH = 0x00008000
+   m_data2               (RW)  : ORIGIN = 0x20200000, LENGTH = 0x00010000
 diff --git a/shared/duo/Sequencer.h b/shared/duo/Sequencer.h
 index e180cc3..e53b00e 100644
 --- a/shared/duo/Sequencer.h
@@ -1822,10 +2003,10 @@ index e180cc3..e53b00e 100644
  
    const uint32_t cur_micros = micros();
 diff --git a/shared/duo/test/CMakeLists.txt b/shared/duo/test/CMakeLists.txt
-index 0633ead..15a8b0b 100644
+index 0633ead..ff17e7e 100644
 --- a/shared/duo/test/CMakeLists.txt
 +++ b/shared/duo/test/CMakeLists.txt
-@@ -34,3 +34,24 @@ SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Os -Wall -Wpedantic -Werror -std=c++11
+@@ -34,3 +34,27 @@ SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Os -Wall -Wpedantic -Werror -std=c++11
  add_definitions(
    -DUNITY_INCLUDE_CONFIG_H
  )
@@ -1841,6 +2022,9 @@ index 0633ead..15a8b0b 100644
 +target_link_libraries(duet_test PRIVATE firmware)
 +add_test(NAME duet_test COMMAND duet_test)
 +
++add_executable(lock_test firmware/lock_test.cpp)
++add_test(NAME lock_test COMMAND lock_test)
++
 +add_executable(boom_test firmware/boom_test.cpp)
 +add_test(NAME boom_test COMMAND boom_test)
 +
@@ -1852,10 +2036,10 @@ index 0633ead..15a8b0b 100644
 +endif()
 diff --git a/shared/duo/test/firmware/boom_test.cpp b/shared/duo/test/firmware/boom_test.cpp
 new file mode 100644
-index 0000000..6bed4a8
+index 0000000..b20261b
 --- /dev/null
 +++ b/shared/duo/test/firmware/boom_test.cpp
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,60 @@
 +#include "../../../../brains2/apps/duo/pad_player.h"
 +#include "../../../../brains2/apps/duo/user_pads.h"
 +#include <cstdio>
@@ -1891,12 +2075,25 @@ index 0000000..6bed4a8
 +  CHECK(cursor.phase == 98304);
 +  chirp.start(127, 32000);
 +  CHECK(chirp.step == 95109);
++  // Known mu-law values: loudest, silence and both signs. Louder codes are always louder.
++  CHECK(Pad::unpack(0x00) == -32124 && Pad::unpack(0x80) == 32124);
++  CHECK(Pad::unpack(0xff) == 0 && Pad::unpack(0x7f) == 0);
++  CHECK(Pad::unpack(0xfe) == 8 && Pad::unpack(0x7e) == -8);
++  for (int code = 0; code < 127; ++code) {
++    CHECK(Pad::unpack(code) < Pad::unpack(code + 1));
++    CHECK(Pad::unpack(code + 128) == -Pad::unpack(code));
++  }
++  const uint8_t packed[] = {0x00, 0xff, 0x80, 0xff};
++  cursor.start(63);
++  CHECK(cursor.next(packed,4) == -32124);
++  CHECK(cursor.next(packed,4) == -16062);
++  CHECK(cursor.next(packed,4) == 0);
 +  // An empty, erased, tiny or oversized slot falls back to the built-in sound.
 +  const uint32_t broken[] = {0u, 63u, 33076u, 65536u, 0x80000000u, 0xffffffffu};
 +  for (auto bad : broken) CHECK(!Pad::usable(bad));
 +  CHECK(Pad::usable(64) && Pad::usable(33075));
 +  // The longest sound at the highest pad position stays inside its slot.
-+  static int16_t longest[Pad::UserFrames];
++  static uint8_t longest[Pad::UserFrames];
 +  for (auto pad : pads) {
 +    cursor.start(pad, Pad::UserRate);
 +    uint32_t steps = 0;
@@ -2121,6 +2318,44 @@ index 0000000..263af04
 +  s.tick(52000,pitch);
 +  CHECK(s.press(1,52100) && s.press(4,52200) && !s.tapped(1,voice) && s.tapped(4,voice));
 +  CHECK(voice == PlayModes::Frogs);
++}
+diff --git a/shared/duo/test/firmware/lock_test.cpp b/shared/duo/test/firmware/lock_test.cpp
+new file mode 100644
+index 0000000..d136b00
+--- /dev/null
++++ b/shared/duo/test/firmware/lock_test.cpp
+@@ -0,0 +1,32 @@
++#include "../../../../brains2/apps/duo/lock.h"
++#include <cstdio>
++#define CHECK(x) do { if (!(x)) { std::printf("line %d: %s\n", __LINE__, #x); return 1; } } while (0)
++
++int main() {
++  using namespace PlayModes;
++  NoteLock lock;
++  CHECK(!lock.on && !lock.ringing());
++
++  // Only the Ocarina, picked again for the same keys, turns lock on. Again turns it off.
++  for (int now = 0; now < Count; ++now)
++    for (int next = 0; next < Count; ++next)
++      for (int same = 0; same < 2; ++same) {
++        NoteLock l;
++        l.pick(Mode(now), Mode(next), same);
++        CHECK(l.on == (same && now == Ocarina && next == Ocarina));
++        l.on = true;
++        l.pick(Mode(now), Mode(next), same);
++        CHECK(!l.on);
++      }
++
++  uint8_t from = 0;
++  CHECK(!lock.moved(5, from));
++  lock.ring(0, 62, 5);
++  CHECK(lock.ringing() && lock.ringing(0) && !lock.ringing(1) && lock.note == 62);
++  CHECK(!lock.moved(5, from));
++  CHECK(lock.moved(-24, from) && from == 67);
++  CHECK(!lock.moved(-24, from));
++  CHECK(lock.moved(0, from) && from == 38);
++  lock.clear();
++  CHECK(!lock.ringing() && !lock.ringing(0) && !lock.moved(3, from));
 +}
 diff --git a/shared/duo/test/firmware/play_modes_test.cpp b/shared/duo/test/firmware/play_modes_test.cpp
 new file mode 100644

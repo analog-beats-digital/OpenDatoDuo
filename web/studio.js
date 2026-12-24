@@ -84,7 +84,7 @@ studio = (() => {
    b.setAttribute('aria-pressed',cursor===i&&recording);
    [l,r].forEach((drum,j)=>{
     drum.setAttribute('aria-pressed',j?step.right:step.left);
-    drum.title=loopVoice()===1?padName(j):voices[loopVoice()][3+j];
+    drum.title=padName(j,loopVoice());
     drum.setAttribute('aria-label','Step '+(i+1)+' '+drum.title)
    })
   });
@@ -92,7 +92,7 @@ studio = (() => {
   $('#write').setAttribute('aria-pressed',recording);
   $('#write').textContent=recording?'Done':'Record keys';
   $('#editHint').textContent=duet?'Duet • The loop stays '+voices[duet.voice][0]+' and your keys play '+voices[selected][0]+'. Tap a step to mute it.':recording?'Step '+(cursor+1)+' • Play a key or choose Rest. The next step follows automatically.':
-   'Choose a step to change its key. Toggle L and R for '+voices[selected][3]+' and '+voices[selected][4]+'. Change voices to hear the same keys in another scale.'
+   'Choose a step to change its key. Toggle L and R for '+padName(0)+' and '+padName(1)+'. Change voices to hear the same keys in another scale.'
  }
  function edit(fn,includeSound=false){
   const sound=includeSound?[loopVoice(),$('#speed').value]:null;
