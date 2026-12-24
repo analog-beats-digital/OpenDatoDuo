@@ -13,11 +13,11 @@ MIN_PRINTED_SERIAL = 5000
 INSTALL_PROMISES = ("hardware", "damage", "warranty")
 RESTORE_PROMISES = ("damage",)
 IMAGES = {
-    "install": ("OpenDatoDuo-2.1.bin", "43ea9f1a4d845103097513e655f0f14824f38ac8fdd5619247dbdfb20e3d5d5b", "od010a7"),
+    "install": ("OpenDatoDuo-2.1.bin", "45419033ddf7b042ee21e7d730616add2e2ff3100cef7e6105fda8153036001f", "od010a8"),
     "restore": ("factory.bin", "c1249c7fa15fe12e750b5a34a4ec94fe977fbec1c079e9dc8004c0574abe3df5", "2faccfc3"),
     "loader": ("ivt_flashloader.bin", "c25f390d9368b54acab91b2b1b8c378577455f752725e7903165b02d07f98f89", None),
 }
-VERSION = "0.1.0-alpha.7"
+VERSION = "0.1.0-alpha.8"
 # Every earlier OpenDatoDuo release, so a DUO that runs one can update or go back.
 OLDER = [("0.1.0-alpha.1", "od010a1", 961824, "c79e241c3c890099e192daf1699f0d8c8dead96a08a14a64d081fae92da31c0a"),
          ("0.1.0-alpha.2", "od010a2", 967424, "f5c697711846070f8026b2616c6f2acdb07d747aca51a6fa5d17a643bcfc0a9b"),
@@ -26,7 +26,9 @@ OLDER = [("0.1.0-alpha.1", "od010a1", 961824, "c79e241c3c890099e192daf1699f0d8c8
          ("0.1.0-alpha.4", "od010a4", 1138080, "77b570e8a3deab56c5389c1513ce9abd250617ef732598bf4c9ba3db9e149206", 146768, 132308),
          ("0.1.0-alpha.5", "od010a5", 1140464, "1eef9d39758ced694188e735c937ce5f12101c5b5ebeb720310e9a682cd38128", 149004, 132308),
          # A test build that was never released.
-         ("0.1.0-alpha.6", "od010a6", 1140940, "e59b0b960a6008e35019e0c288050e787816725bcb0ba0bbefff33e43edd7040", 149468, 132308)]
+         ("0.1.0-alpha.6", "od010a6", 1140940, "e59b0b960a6008e35019e0c288050e787816725bcb0ba0bbefff33e43edd7040", 149468, 132308),
+         # From here on, all eight voices can hold the owner's sounds.
+         ("0.1.0-alpha.7", "od010a7", 1538228, "43ea9f1a4d845103097513e655f0f14824f38ac8fdd5619247dbdfb20e3d5d5b", 149800, 529264)]
 START = 0x60000400
 SDP_ID = "0x1FC9,0x0145"
 BOOT_ID = "0x15A2,0x0073"

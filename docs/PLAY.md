@@ -63,7 +63,7 @@ Put every knob and slider in the middle and turn the volume low. Then:
 | 🔵 **Ocarina** | Hold a key. The vibrato arrives late, like a real player's. Now slide Detune to bend it, and come back to the middle to be in tune. |
 | 🟣 **Crystal Harp** | Bounce between keys 1 and 5. Move Detune for a deep harp or a sparkling one. |
 | 🔴 **Arcade** | Slide Wave past two thirds and a robot takes over. |
-| 🟢 **Frog Choir** | Tap short notes. Raise Release and they keep croaking. Add delay for a whole pond. |
+| 🟢 **Frog Choir** | Tap short notes. Push Wave up for slow, creaky croaks, or down for smooth peeps. Raise Release and they keep croaking. Add delay for a whole pond. |
 | 🩵 **Woodland Flute** | Hold long notes and push Wave for a breathy growl. Detune adds a second flute. |
 | 🟡 **Cathedral** | Hold a key and let it swell. Raise Release for a huge hall. |
 | 🩷 **Cat Piano** | Go from low to high to turn a cat into a kitten. Raise Release and it won't stop meowing. |
@@ -74,7 +74,7 @@ On voices 2 to 8, the middle is home. Each slider goes somewhere different to th
 
 | Slider | Down | Middle | Up |
 | --- | --- | --- | --- |
-| **Wave** | Flutter, purr and tremble | Home | Growl. The winds get breathy too |
+| **Wave** | Flutter, purr and tremble. Frogs peep | Home | Growl. The winds get breathy, and frogs creak |
 | **Freq** | Dark and muffled | Home | Bright and sharp |
 | **Release** | Stops dead | Home | A tail of up to 3 seconds. Frogs and cats keep calling |
 | **Detune** | A deep partner, an octave down | Home | A wide shimmer. Harps and frogs bring their second player forward |
@@ -107,7 +107,7 @@ The numbers are semitones. This works on voices 2 to 8. If a pad feels backwards
 
 ## Put your own sounds on the pads
 
-Open the web app's **Sounds** tab to swap the two pads of any voice for noises of your own. Pick the voice, then choose an audio file or record one, then trim it to 1.5 seconds or less. It plays on the page right away. To hear it on the DUO, install again from the **Install** tab. That replaces the whole firmware, with the same risks as the first time. It has worked on one real DUO. Any pad you leave alone keeps its standard sound.
+Open the web app's **Sounds** tab to swap the two pads of any voice for noises of your own. Pick the voice, then choose an audio file or record one, then trim it to 1.5 seconds or less. It plays on the page right away. To hear it on the DUO, install again from the **Install** tab. That replaces the whole firmware, with the same risks as the first time. It has worked on one real DUO, with 0.1.0-alpha.7. Any pad you leave alone keeps its standard sound.
 
 Please only use sounds you made or have permission to use. They stay in your browser and nothing is uploaded.
 

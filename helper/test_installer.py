@@ -5,7 +5,7 @@ import app,device
 
 UNIT=device.Unit("demo","2.3.0-rc1","2faccfc3",device.BOARD)
 OK={"printed_serial":"5000","hardware":True,"damage":True,"warranty":True}
-NEW=UNIT._replace(version="0.1.0-alpha.7",commit="od010a7")
+NEW=UNIT._replace(version="0.1.0-alpha.8",commit="od010a8")
 OLD=UNIT._replace(version="0.1.0-alpha.1",commit="od010a1")
 
 class Memory:

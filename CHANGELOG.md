@@ -2,6 +2,15 @@
 
 Every version is an experimental alpha. Read the [disclaimer](DISCLAIMER.md) before you install one.
 
+## 0.1.0-alpha.8
+
+December 24, 2026
+
+- **Froggier frogs.** The Frog Choir used to chirp. Now it croaks: a gruff "rib-bit" that opens its mouth halfway through.
+- **Wave is the creak slider for frogs.** All the way down is a smooth peep. The middle is a croak. All the way up is slow and creaky, like a door that needs oil.
+- The Frog Choir's left pad, Bullfrog, is a deeper, pulsing "jug-o-rum" that the DUO's small speaker can play.
+- Nothing else changed since 0.1.0-alpha.7. The new frogs have been checked on a computer, but not on a real DUO yet.
+
 ## 0.1.0-alpha.7
 
 December 24, 2026

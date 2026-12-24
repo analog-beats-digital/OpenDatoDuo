@@ -1,7 +1,7 @@
 <p align="center"><img src="art/install.svg" width="100%" alt="Install. Go slow, keep the cable in, breathe."></p>
 
 > [!CAUTION]
-> **This can permanently damage your DUO and may void your warranty.** This version has only been installed and played on one real DUO, from a Mac. Putting Dato's firmware back has worked on that same DUO, but it might not work on yours. Installing from Windows hasn't been tested on a real DUO. Dato doesn't support this. Read the [disclaimer](../DISCLAIMER.md) first.
+> **This can permanently damage your DUO and may void your warranty.** The version before this one, 0.1.0-alpha.7, has been installed and played on just one real DUO, from a Mac. This one only changes the frog sounds, and hasn't been tried on a real DUO yet. Putting Dato's firmware back has worked on that same DUO, but it might not work on yours. Installing from Windows hasn't been tested on a real DUO. Dato doesn't support this. Read the [disclaimer](../DISCLAIMER.md) first.
 
 ## Level 0: Can your DUO take this update?
 
@@ -43,7 +43,7 @@ No terminal, and nothing to install.
 
 ## Level 2: Open the web app
 
-1. Download [**OpenDatoDuo.html**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.7/OpenDatoDuo.html).
+1. Download [**OpenDatoDuo.html**](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.8/OpenDatoDuo.html).
 2. Open Chrome or Edge, then drag the downloaded file into the window.
 3. Choose the **Install** tab and read the red box.
 

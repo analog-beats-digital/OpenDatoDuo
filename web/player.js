@@ -6,7 +6,7 @@ const voices=[
  ['Ocarina','#5cafff','D · Five + five','Eureka','Yoo-bip','Breathy and round','Hold a key for gentle vibrato. Then bend it with Detune. The middle is in tune. Try the red, yellow and pink keys.',melody,'boom','chirp'],
  ['Crystal Harp','#bc95ff','D · Five + five','Sparkle','Chime','Glassy plucks','Move Detune for a deep harp or a sparkling one. Try alternating the low and high D keys.',melody,'sparkle','chime'],
  ['Arcade','#ff6660','A minor','Blast','Coin','Pulse and pixels','Push Wave past two thirds to blend in Robot. Keep it centered for the classic pulse sound.',[57,59,60,62,64,65,67,69,71,72],'blast','coin'],
- ['Frog Choir','#b0e447','D · Five + five','Bullfrog','Cricket','Croaks in harmony','Tap short notes. Move Detune to hear more of the pond, or Release to keep them croaking.',melody,'croak','cricket'],
+ ['Frog Choir','#b0e447','D · Five + five','Bullfrog','Cricket','Croaks in harmony','Tap short notes. Push Wave up to make them creak. Move Detune to hear more of the pond, or Release to keep them croaking.',melody,'croak','cricket'],
  ['Woodland Flute','#55e2d1','D · Five + five','Wood block','Bird','Airy double flute','Push Wave for a breathy growl. Use Detune to hear a second flute.',melody,'wood','bird'],
  ['Cathedral','#ffdd57','D Dorian','Bell','Gong','Choir and strings','Hold a note for a slow swell. Detune adds bowed strings, and Release opens up the hall.',[50,52,53,55,57,59,60,62,64,65],'bell','gong'],
  ['Cat Piano','#ff8cb9','C pentatonic','Purr','Hiss','Sliding meows','Tap from low to high to go from cat to kitten. Turn Release up for endless meowing.',[48,50,52,55,57,60,62,64,67,69],'purr','hiss']
@@ -200,7 +200,7 @@ function choose(el,i){
  el.oncontextmenu=e=>e.preventDefault();
  el.onclick=()=>{cancel();if(!held)select(i);held=false}
 }
-const tips=['','Detune: bend the note up to a whole tone. Wave: vibrato or breath. Res: short plucks or a singing sweep.','Wave: shimmer or grit. Detune: a deep harp or more sparkle.','Wave: thinner pulse, then a robot. Detune: a deep partner or a wide shimmer.','Wave: gargle or growl. Detune: a whole pond. Long Release: they keep croaking.','Wave: flutter tongue or a breathy growl. Detune: a second flute.','Wave: slow tremble or grit. Detune: from choir to strings. Release: a huge hall.','Wave: purr or snarl. Detune: two cats arguing. Long Release: they keep meowing.'];
+const tips=['','Detune: bend the note up to a whole tone. Wave: vibrato or breath. Res: short plucks or a singing sweep.','Wave: shimmer or grit. Detune: a deep harp or more sparkle.','Wave: thinner pulse, then a robot. Detune: a deep partner or a wide shimmer.','Wave: smooth peeps, or slow, creaky croaks. Detune: a whole pond. Long Release: they keep croaking.','Wave: flutter tongue or a breathy growl. Detune: a second flute.','Wave: slow tremble or grit. Detune: from choir to strings. Release: a huge hall.','Wave: purr or snarl. Detune: two cats arguing. Long Release: they keep meowing.'];
 for(const [id,name] of [['wave','Wave'],['freq','Freq'],['release','Release'],['detune','Detune'],['res','Res']]){
  const l=document.createElement('label'),r=document.createElement('input');
  Object.assign(r,{type:'range',min:0,max:1023,value:512,id:'k-'+id});l.append(name,r);$('#sliders').insertBefore(l,$('#center'));

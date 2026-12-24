@@ -9,6 +9,8 @@ function solve(voice,k,hz){
  const s={},ocarina=voice===1,arcade=voice===3,tone=ocarina||arcade,again=voice===4||voice===7;
  const push=arcade?0:right(k.wave)**1.3;
  s.flutter=tone?0:left(k.wave)**1.2;s.flutterHz=[0,7,9,24,17,21,3.2,24][voice];s.drive=push;s.bend=ocarina?2**(bendSteps(k.detune)/12):1;s.vibrato=ocarina?.004+.026*left(k.wave)**1.2:0;
+ s.creak=s.creakHz=0;
+ if(voice===4){const air=right(k.wave),smooth=left(k.wave);s.flutter=0;s.drive=.3*push;s.creak=air>0?.8+.2*air:.8*(1-smooth);s.creakHz=air>0?between(30,9,air):between(30,48,smooth)}
  s.breath=(ocarina?1.05:.8)*(1+5*right(k.wave));
  const middle=ocarina?3170:arcade?2540:9900,dark=left(k.freq),bright=right(k.freq),closed=hz*(tone||voice===2?1.1:1.3);
  let cut=dark>0?between(middle,Math.min(closed,middle),dark):between(middle,10000,bright);
@@ -33,7 +35,7 @@ function solve(voice,k,hz){
  return s
 }
 const FOLD=16;
-let folded,air;
+let folded,air,creaks;
 // Growl, brightness, flutter and filter for one held note. Returns where the sound
 // goes in, and a function that follows the sliders while the note is held.
 function colour(voice,hz,out,nodes,now){
@@ -42,7 +44,16 @@ function colour(voice,hz,out,nodes,now){
  const input=G(),dry=G(),pre=G(),fold=ctx.createWaveShaper(),wet=G(),shelf=ctx.createBiquadFilter(),wave=G(),filter=ctx.createBiquadFilter(),lfo=ctx.createOscillator(),depth=G(0);
  fold.curve=folded;shelf.type='highshelf';filter.type='lowpass';
  input.connect(dry).connect(shelf);input.connect(pre).connect(fold).connect(wet).connect(shelf);
- shelf.connect(wave).connect(filter).connect(out);
+ shelf.connect(wave);
+ let last=wave,creak;
+ // Eight slightly uneven pulses that jump up and die away. Only the frogs creak.
+ if(voice===4){
+  if(!creaks){const beats=[.9,1.06,1.12,.93,1.02,.87,1.09,1.01].map(x=>Math.round(x*1024));creaks=ctx.createBuffer(1,beats.reduce((a,b)=>a+b),ctx.sampleRate);const d=creaks.getChannelData(0);let at=0;for(const n of beats){for(let i=0;i<n;i++)d[at+i]=Math.exp(-3*i/1024)*Math.min(1,(i+1)/24);at+=n}}
+  const pulses=ctx.createBufferSource(),swing=G(0),gate=G();
+  pulses.buffer=creaks;pulses.loop=true;pulses.connect(swing).connect(gate.gain);pulses.start(now);nodes.push(pulses);
+  last=wave.connect(gate);creak={pulses,swing,gate}
+ }
+ last.connect(filter).connect(out);
  lfo.connect(depth).connect(wave.gain);lfo.start(now);nodes.push(lfo);
  let breath;
  if(voice===1||voice===5){
@@ -58,6 +69,7 @@ function colour(voice,hz,out,nodes,now){
   set(dry.gain,1-amount);set(pre.gain,(1+(voice===1?1.5:2.5)*s.drive)/(reference*FOLD));set(wet.gain,amount*reference/(1+1.2*tame*s.drive));
   shelf.frequency.value=2.2*hz;shelf.gain.value=20*Math.log10(1+3*s.presence);
   set(wave.gain,s.trim*(1-.46*s.flutter)/(1+(.4+tame)*s.presence));set(depth.gain,.46*s.flutter*s.trim);lfo.frequency.value=s.flutterHz;
+  if(creak){const loud=1+.75*s.creak;set(creak.gate.gain,(1-s.creak)*loud);set(creak.swing.gain,s.creak*loud);creak.pulses.playbackRate.value=s.creakHz*1024/ctx.sampleRate}
   if(breath)set(breath.gain,.03*(s.breath-(voice===1?1.05:.8)));
   set(filter.Q,20*Math.log10(s.q));
   if(first){filter.frequency.setValueAtTime(s.cutoff/2**(s.octaves*.787),when);filter.frequency.exponentialRampToValueAtTime(s.cutoff,when+s.sweep/1000)}

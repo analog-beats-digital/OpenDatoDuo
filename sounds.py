@@ -58,7 +58,12 @@ t=time(.39)
 add('blast',(np.repeat(noise(t[::18]),18)[:len(t)]*.48 + np.sign(tone(50+400*np.exp(-t*18))))*np.exp(-9*t))
 add('coin',np.sign(tone(np.where(t<.068,988,1319)))*np.exp(-7*t))
 t=time(.55)
-add('croak',(1+.7*sin(27*t))*tone(109+65*np.exp(-t*7)+23*sin(38*t))*np.exp(-5*t))
+# A bullfrog: "jug-o-rum", in slow pulses. The deep note itself is below what the
+# DUO's small speaker can play, so most of the sound is in its overtones.
+pulse=np.mod(24*t,1)
+throat=104+16*np.exp(-t*14)-10*t/.55
+add('croak',sum(tone(k*throat)*(np.exp(-((k*throat-520-260*sin(3*t))/210)**2)+.5*np.exp(-((k*throat-1350)/300)**2)+.12)
+    for k in range(1,18))*np.exp(-3.2*pulse)*np.minimum(1,pulse/.04)*np.minimum(1,(.55-t)/.12))
 add('cricket',sin(3550*t)*np.maximum(0,sin(22*t))**3*np.maximum(0,sin(4*t)))
 add('wood',strike(t,382,.048)+.5*strike(t,1070,.024)+noise(t)*np.exp(-t*360))
 add('bird',tone(1600+960*sin(6*t))*np.maximum(0,sin(6*t))**2*np.exp(-2*t))
@@ -70,11 +75,18 @@ add('purr',(.5+.49*sin(26*t))**2*(sin(102*t)+.36*sin(213*t)+.17*noise(t)))
 add('hiss',np.diff(noise(t),prepend=0)*np.exp(-4*t)*np.minimum(1,t/.04))
 
 # Five original croaks and seamless flutes, with integer cycle counts.
+# "Rib" is a closed mouth and "bit" an open one that jumps up at the end. Half-pitch
+# overtones make it gruff. The creaking itself is added live, by the Wave slider.
 for name,hz in zip(('D','F','A','B','D2'),(293.665,349.228,440,493.883,587.33)):
-    t=time(.215)
-    glottis=hz*(1+.24*np.exp(-t*30)-.14*t/.215+.05*sin(36*t))
-    resonant=tone(glottis)+.55*tone(2*glottis)+.8*tone(3*glottis)
-    add('frog'+name,resonant*(.5+.48*sin(36*t))*np.sin(np.pi*t/.215)**.78)
+    t=time(.34)
+    bit=np.clip((t-.135)/.03,0,1)
+    glottis=hz*(1-.16*np.exp(-t*45)-.10*np.exp(-((t-.15)/.02)**2)+.07*np.clip((t-.25)/.09,0,1))
+    croak=.5*tone(glottis)
+    for k in range(1,25):
+        h=k*glottis/2
+        mouth=np.exp(-((h-620-330*bit)/230)**2)+.75*np.exp(-((h-1250-650*bit)/300)**2)+.3*np.exp(-((h-3000)/500)**2)
+        croak+=(mouth+.05)*(.45 if k%2 else 1)*sin(np.cumsum(h)/rate+.37*k*k)
+    add('frog'+name,croak*(1-.75*np.exp(-((t-.137)/.016)**2))*np.minimum(1,(.34-t)/.07))
     frames=round(73*rate/(2*hz))
     phi=np.arange(frames)/frames
     phase=73*phi+.013*sin(phi)

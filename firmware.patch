@@ -1760,10 +1760,10 @@ index 0000000..da7fdd9
 +}
 diff --git a/brains2/apps/duo/voice_controls.h b/brains2/apps/duo/voice_controls.h
 new file mode 100644
-index 0000000..2d1ebec
+index 0000000..5b8448e
 --- /dev/null
 +++ b/brains2/apps/duo/voice_controls.h
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,228 @@
 +#pragma once
 +#include <math.h>
 +#include <stdint.h>
@@ -1797,6 +1797,7 @@ index 0000000..2d1ebec
 +struct Setting {
 +  // Wave
 +  float flutter, flutter_hz, drive, breath;
++  float creak, creak_hz;  // Frogs only: how hard the croak is pulsed, and how fast
 +  // Freq and Res. Octaves is how far the filter envelope opens.
 +  float cutoff, octaves, q, presence, trim;
 +  int sweep_ms;
@@ -1831,6 +1832,16 @@ index 0000000..2d1ebec
 +  s.flutter_hz = m == Ocarina ? 7.f : m == Harp ? 9.f : m == Frogs ? 17.f : m == Woods ? 21.f :
 +                 m == Temple ? 3.2f : 24.f;
 +  s.drive = push;
++  // On the Frogs, Wave is the creak. Down is a smooth peep, the middle is a croak, and
++  // up is slower and slower, like a door that needs oil.
++  s.creak = s.creak_hz = 0.f;
++  if (m == Frogs) {
++    const float smooth = left(k.wave);
++    s.flutter = 0.f;
++    s.drive = .3f * push;
++    s.creak = air > 0.f ? .8f + .2f * air : .8f * (1.f - smooth);
++    s.creak_hz = air > 0.f ? between(30.f, 9.f, air) : between(30.f, 48.f, smooth);
++  }
 +  s.breath = (m == Ocarina ? 1.05f : .8f) * (1.f + 5.f * air);
 +
 +  // Freq follows the note, so it does the same job on low and high keys.
@@ -1906,8 +1917,12 @@ index 0000000..2d1ebec
 +  float flutter = 0, flutter_step = 0, drive = 0, presence = 0, trim = 1, reference = .37f, tame = 1, depth = 2.5f, split = .2f;
 +  // Targets, reached over a few milliseconds so moving a slider doesn't click.
 +  float flutter_to = 0, drive_to = 0, presence_to = 0, trim_to = 1;
++  // The creak: a pulse that jumps up and dies away, over and over, a little unevenly.
++  float creak = 0, creak_to = 0, creak_step = 0, beat = 0, pulse = 1, gate = 1;
++  uint8_t beats = 0;
 +
-+  void on() { stage = Attack; }
++  // Every croak starts on a fresh pulse, so short notes keep their bite.
++  void on() { beat = 0; pulse = 1; beats = 0; stage = Attack; }
 +  void off() { if (stage != Silent) stage = Release; }
 +  bool silent() const { return stage == Silent; }
 +
@@ -1920,6 +1935,8 @@ index 0000000..2d1ebec
 +    flutter_step = 6.2831853f * s.flutter_hz / rate;
 +    flutter_to = s.flutter;
 +    drive_to = s.drive;
++    creak_to = s.creak;
++    creak_step = s.creak_hz / rate;
 +    presence_to = s.presence;
 +    trim_to = s.trim;
 +    reference = m == Ocarina ? .2f : .37f;
@@ -1961,6 +1978,15 @@ index 0000000..2d1ebec
 +      phase += flutter_step;
 +      if (phase > 6.2831853f) phase -= 6.2831853f;
 +      x *= 1.f - flutter * .46f * (1.f - cosf(phase));
++    }
++    creak += (creak_to - creak) * glide;
++    if (creak > .001f) {
++      static constexpr float uneven[8] = {.9f, 1.06f, 1.12f, .93f, 1.02f, .87f, 1.09f, 1.01f};
++      beat += creak_step;
++      pulse -= pulse * 3.f * creak_step;
++      if (beat >= uneven[beats]) { beat = 0; pulse = 1; beats = (beats + 1) & 7; }
++      gate += (1.f - creak + creak * pulse - gate) * .04f;
++      x *= gate * (1.f + .75f * creak);  // the gaps cost loudness, so give some back
 +    }
 +    return x * trim * level;
 +  }
@@ -2416,10 +2442,10 @@ index 0000000..d5cc60f
 +}
 diff --git a/shared/duo/test/firmware/voice_controls_test.cpp b/shared/duo/test/firmware/voice_controls_test.cpp
 new file mode 100644
-index 0000000..a2cdc44
+index 0000000..7617851
 --- /dev/null
 +++ b/shared/duo/test/firmware/voice_controls_test.cpp
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,130 @@
 +#include "../../../../brains2/apps/duo/ensemble.h"
 +#include "../../../../brains2/apps/duo/voice_controls.h"
 +#include <cstdio>
@@ -2503,6 +2529,37 @@ index 0000000..a2cdc44
 +      if (i >= 8000) for (int h = 1; h < 8; ++h) { re[h] += y * cosf(h * t); im[h] += y * sinf(h * t); }
 +    }
 +    for (int h = 2; h < 8; ++h) CHECK(hypotf(re[1], im[1]) > 3 * hypotf(re[h], im[h]));
++  }
++  // Wave is the Frogs' creak: smooth at the bottom, pulsed in the middle, slow at the
++  // top. It never jumps back, and no other voice creaks.
++  auto dips = [&](int wave) {  // pulses in one second, and how deep they cut
++    Colour c;
++    c.set(Frogs, solve(Frogs, {wave, 512, 512, 512, 512, false}, 440), 440, rate);
++    c.on();
++    float peak = 0, floor = 9, last = 0;
++    int pulses = 0;
++    bool low = false;
++    for (int i = 0; i < 88235; ++i) {
++      c.next(.2f);
++      if (i < 44117) continue;
++      const float g = c.creak > .001f ? c.gate : 1;
++      peak = fmaxf(peak, g); floor = fminf(floor, g);
++      if (g < last) low = true;
++      else if (low && g > last + .001f) { ++pulses; low = false; }
++      last = g;
++    }
++    return pulses * 100 + int(99 * (1 - floor / peak));
++  };
++  CHECK(dips(0) % 100 <= 1);
++  CHECK(dips(512) / 100 >= 28 && dips(512) / 100 <= 32 && dips(512) % 100 > 60);
++  CHECK(dips(1023) / 100 >= 8 && dips(1023) / 100 <= 10 && dips(1023) % 100 > 85);
++  float creak = 0, creak_hz = 99;
++  for (int x = 0; x < 1024; ++x) {
++    const Setting s = solve(Frogs, {x, 512, 512, 512, 512, false}, 440);
++    CHECK(s.creak >= creak && s.creak_hz <= creak_hz && s.flutter == 0);
++    creak = s.creak; creak_hz = s.creak_hz;
++    for (Mode m : {Ocarina, Harp, Chiptune, Woods, Temple, Cat})
++      CHECK(solve(m, {x, 512, 512, 512, 512, false}, 440).creak == 0);
 +  }
 +  // Long Release makes short recordings call again. Stopping ends that.
 +  Ensemble::Sound s;
