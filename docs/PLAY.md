@@ -9,11 +9,35 @@
 
 1. **Hold both red arrow buttons** at the same time for 2 seconds. They're the ones that change the pitch.
 2. **Let go** when the eight buttons in the ring light up in eight colors.
-3. **Tap a ring button** within 10 seconds to pick its voice. Voice 1 is just right of the top, and the numbers go clockwise.
+3. **Tap a ring button** within 10 seconds to pick its voice. It changes when you let go. Voice 1 is just right of the top, and the numbers go clockwise.
 
 You'll hear a short preview. If you change your mind, wait ten seconds and the menu closes. Your loop keeps playing and keeps its notes. Only the keys you press next use the new voice's scale.
 
 <p align="center"><img src="art/voices.svg" width="100%" alt="Meet the band. 1 Pip, original DUO. 2 Toot, ocarina. 3 Glimmer, crystal harp. 4 Bleep, arcade. 5 Burple, frog choir. 6 Fwee, woodland flute. 7 Dongle, cathedral. 8 Mewzak, cat piano."></p>
+
+## Duet mode
+
+The loop keeps one voice while your keys play another.
+
+<p align="center"><img src="art/duet.svg" width="720" alt="Duet mode in four steps. 1: play a loop. 2: hold both red arrows for 2 seconds, then let go. 3: hold a color for 1 second. 4: solo. The loop keeps its voice."></p>
+
+**No loop yet?** With the loop stopped, each key you play fills a step.
+
+**Back to one voice?** Do step 2 again, then **tap** any color. Repeat steps 2 and 3 to change your voice.
+
+Nothing you play in a duet is recorded. To try one without a DUO, press **Start a duet** in the web app.
+
+| | The loop | You |
+| --- | --- | --- |
+| **Lights** | The ring turns its color | The play button turns yours |
+| **Controls** | Step buttons mute and unmute. Tempo and Length follow it | All ten keys, both pads, Wave, Freq, Release, Detune and Res |
+| **Sound** | Keeps the slider, Glide and Accent settings you left it with | Changes as you play |
+
+Volume, Delay, Crush and the red arrows change both.
+
+- **Original DUO** uses different notes from the other voices. In a duet with one of them, it plays one semitone lower so they fit. Your steps aren't changed, and it goes back up when the duet ends.
+- **Over MIDI**, both voices send on the same channel. A keyboard plugged into the DUO plays your voice, not the loop's.
+- **After switching off**, the DUO starts with one voice, the loop's.
 
 ## Start here
 

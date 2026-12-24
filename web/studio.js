@@ -10,6 +10,7 @@ studio = (() => {
  const valid = p => Array.isArray(p) && p.length===8 && p.every(s=>s &&
    Number.isInteger(s.note) && s.note>=-1 && s.note<10 &&
    typeof s.left==='boolean' && typeof s.right==='boolean');
+ const muted=new Set(); // only during a duet, and never saved
  let pattern=read('loop',null), cursor=0, recording=false, history=[];
  if(!valid(pattern)) pattern=defaults();
  const tempo=read('tempo',90);
@@ -25,7 +26,7 @@ studio = (() => {
   b.style.setProperty('--c',color[k%5]);b.setAttribute('aria-label','Record key '+(k+1))
  }
  // Compact, versioned text format, independent of page URL or device IDs.
- const code=()=>['OD1',selected+1,$('#speed').value,
+ const code=()=>['OD1',loopVoice()+1,$('#speed').value,
   pattern.map(s=>(s.note+1).toString(11)).join(''),
   pattern.map(s=>Number(s.left)+2*Number(s.right)).join('')].join('-').toUpperCase();
  $('#copyCode').onclick=async()=>{
@@ -55,40 +56,46 @@ studio = (() => {
   cell.className='step';
   cell.innerHTML='<button class="stepnote"><small>'+(i+1)+'</small><span></span></button><button class="drum">L</button><button class="drum">R</button>';
   const [note,left,right]=cell.children;
-  note.onclick=()=>{cursor=i;recording=true;display()};
+  note.onclick=()=>{
+   if(duet){if(!muted.delete(i))muted.add(i)}else{cursor=i;recording=true}
+   display()
+  };
   for(const [b,key] of [[left,'left'],[right,'right']])b.onclick=()=>{
    edit(()=>pattern[i][key]=!pattern[i][key]);
-   if(!timer&&pattern[i][key])play(key==='left'?10:11)
+   if(!timer&&pattern[i][key])play(key==='left'?10:11,0,1,duet)
   };
   $('#steps').appendChild(cell);
   return cell
  });
  function display(){
+  if(duet)recording=false;else{muted.clear();came=null}
+  $('#duetLoop').value=picks.loop;$('#soloVoice').value=picks.you;duetLook();
   $('#quickKeys').hidden=!recording;
   $('#myCode').value=code();
   $('#shareStatus').textContent='';
-  if(!elsewhere)save('voice',selected);
+  if(!elsewhere)save('voice',loopVoice());
   cells.forEach((cell,i)=>{
    const step=pattern[i],n=step.note;
    const [b,l,r]=cell.children;
    b.querySelector('span').textContent=n<0?'–':String(n+1);
    b.style.setProperty('--c',n<0?'#544880':color[n%5]);
-   b.setAttribute('aria-label','Step '+(i+1)+(n<0?', rest':', key '+(n+1)));
+   b.classList.toggle('muted',muted.has(i));
+   b.setAttribute('aria-label','Step '+(i+1)+(n<0?', rest':', key '+(n+1))+(muted.has(i)?', muted':''));
    b.setAttribute('aria-pressed',cursor===i&&recording);
    [l,r].forEach((drum,j)=>{
     drum.setAttribute('aria-pressed',j?step.right:step.left);
-    drum.title=voices[selected][3+j];
+    drum.title=loopVoice()===1?padName(j):voices[loopVoice()][3+j];
     drum.setAttribute('aria-label','Step '+(i+1)+' '+drum.title)
    })
   });
-  $('#undo').disabled=!history.length;$('#rest').disabled=!recording;
+  $('#undo').disabled=!history.length;$('#rest').disabled=!recording;$('#write').disabled=!!duet;
   $('#write').setAttribute('aria-pressed',recording);
   $('#write').textContent=recording?'Done':'Record keys';
-  $('#editHint').textContent=recording?'Step '+(cursor+1)+' • Play a key or choose Rest. The next step follows automatically.':
+  $('#editHint').textContent=duet?'Duet • The loop stays '+voices[duet.voice][0]+' and your keys play '+voices[selected][0]+'. Tap a step to mute it.':recording?'Step '+(cursor+1)+' • Play a key or choose Rest. The next step follows automatically.':
    'Choose a step to change its key. Toggle L and R for '+voices[selected][3]+' and '+voices[selected][4]+'. Change voices to hear the same keys in another scale.'
  }
  function edit(fn,includeSound=false){
-  const sound=includeSound?[selected,$('#speed').value]:null;
+  const sound=includeSound?[loopVoice(),$('#speed').value]:null;
   history.push({pattern:JSON.stringify(pattern),cursor,recording,sound});
   if(history.length>48)history.shift();
   fn();save('loop',pattern);display()
@@ -97,6 +104,35 @@ studio = (() => {
   edit(()=>{pattern[cursor].note=n;cursor=(cursor+1)%8;if(cursor===0)recording=false})
  }
  $('#write').onclick=()=>{recording=!recording;if(recording)cursor=0;display()};
+ // The duet box. One button starts a loop in one voice and gives your keys the other.
+ let came=null; // the voice to go back to when that button started the duet
+ for(const id of ['#duetLoop','#soloVoice'])voices.forEach((v,i)=>$(id).add(new Option(v[0],i)));
+ const middle={wave:512,freq:512,release:512,detune:512,res:512};
+ $('#duetLoop').onchange=e=>{
+  picks.loop=+e.target.value;if(duet){came=null;select(selected,false,{voice:picks.loop,knobs:middle})}else duetLook();
+  e.target.blur()
+ };
+ $('#soloVoice').onchange=e=>{picks.you=+e.target.value;if(duet)solo(picks.you);else duetLook();e.target.blur()};
+ function duetLook(){
+  const on=!!(duet&&timer);
+  $('#duetBar').classList.toggle('on',on);$('#duetBar').style.setProperty('--l',voices[picks.loop][1]);$('#duetBar').style.setProperty('--y',voices[picks.you][1]);
+  paint($('#loopFace'),faces[picks.loop]);paint($('#soloFace'),faces[picks.you]);
+  $('#duetGo').textContent=on?'Stop the duet':'Start a duet';
+  $('#duetSay').textContent=on?'Now play the keys!':'Two voices at once.'
+ }
+ function homeVoice(){const v=duet?came??duet.voice:selected;came=null;return v}
+ $('#duetGo').onclick=()=>{
+  const {loop,you}=picks;
+  if(duet&&timer){stop();select(homeVoice(),false);Object.assign(picks,{loop,you});return display()}
+  if(!duet){
+   if(pattern.every(s=>s.note<0&&!s.left&&!s.right))edit(()=>{pattern=defaults()});
+   came=selected;select(you,false,{voice:loop,knobs:loop===selected?{...knobs}:middle})
+  }
+  if(!timer)$('#run').onclick();
+  if(matchMedia('(max-width:920px)').matches)$('#duetBar').scrollIntoView({block:'start'})
+ };
+ $('#duetHow').onclick=()=>{tab('guide');$('#duetGuide').scrollIntoView({block:'start'})};
+ $('#duetTry').onclick=()=>{tab('play');$('#duetGo').onclick()};
  $('#rest').onclick=()=>{recording=true;put(-1)};
  $('#undo').onclick=()=>{
   const previous=history.pop();if(!previous)return;
@@ -108,15 +144,16 @@ studio = (() => {
  function transport(on){
   $('#demo').textContent=on?'Stop loop':'Play a loop';
   $('#run').textContent=on?'Stop':'Play';
-  if(!on)cells.forEach(c=>c.classList.remove('live'))
+  if(!on)cells.forEach(c=>c.classList.remove('live'));
+  duetLook()
  }
  let nextBeat=0;
  function tick(){
   const step=pattern[beat],delay=30000/Number($('#speed').value);
   cells.forEach((c,i)=>c.classList.toggle('live',beat===i));
-  if(step.note>=0)play(step.note,delay*(selected===6?.92:.74));
-  if(step.left)play(10);
-  if(step.right)play(11);
+  if(step.note>=0&&!muted.has(beat))play(step.note,delay*(loopVoice()===6?.92:.74),1,duet);
+  if(step.left)play(10,0,1,duet);
+  if(step.right)play(11,0,1,duet);
   beat=(beat+1)%8;
   const now=performance.now();
   nextBeat=Math.max(now,nextBeat+delay);
@@ -124,7 +161,7 @@ studio = (() => {
  }
  $('#demo').onclick=$('#run').onclick=()=>{
   if(timer)return stop();
-  start();transport(true);nextBeat=performance.now();tick()
+  start();nextBeat=performance.now();tick();transport(true)
  };
 
  // Lesson progress is separate from listening, seeking and the play tab.
@@ -398,7 +435,7 @@ studio = (() => {
  }
  function enter(id){
   recording=false;unmake();
-  if(id!=='play'&&!elsewhere){previousVoice=selected;elsewhere=true}
+  if(id!=='play'&&!elsewhere){previousVoice=homeVoice();elsewhere=true}
   const inSongs=$('#keys').parentElement!==home;
   if(id==='songs'&&!inSongs){
    $('#lessonVolume').append(volume);$('#lessonKeys').append($('#keys'));load(current)

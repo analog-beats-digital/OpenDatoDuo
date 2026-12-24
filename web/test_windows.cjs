@@ -54,6 +54,12 @@ const path=require('node:path');const loader=process.argv[2];
  for(const which of ['Install OpenDatoDuo','Restore Dato 2.3.0-rc1'])await run('older release: '+which,null,async h=>{
   await h.p.evaluate(async()=>{const old=(await firmware('install')).slice(0,900000);old[500]^=1;Object.assign(images.older[0],{size:old.length,sha256:await digest(old)});fake.memory.set(old)});
   await h.go(which);await h.end();assert.match(await h.status(),/Verified on restart/);assert.equal((await h.w()).erases,1)});
+ // The release before this one, with the owner's sounds in it. A changed byte outside them still stops it.
+ for(const [name,harm] of [['updates',false],['refuses a changed copy of',true]])await run(name+' an older release that holds custom sounds',null,async h=>{
+  await h.p.evaluate(async harm=>{const old=(await firmware('install')).slice(),o=images.older.at(-1);old[500]^=1;const {at,frames}=o.pads=images.install.pads;
+   Object.assign(o,{size:old.length,sha256:await digest(old)});for(let i=at;i<at+8+4*frames;i++)old[i]=i*7;if(harm)old[at-1]^=1;fake.memory.set(old)},harm);
+  await h.go('Install OpenDatoDuo');await h.end();
+  if(harm){assert.match(await h.status(),/not running/);await clean(h)}else{assert.match(await h.status(),/Verified on restart/);assert.equal((await h.w()).erases,1)}});
  await run('names other MIDI devices when no DUO',()=>{win.ports=['Launchkey']},async h=>{await h.btn('Check my DUO');await h.says(/lists: Launchkey/)});
  await run('refuses two DUOs',()=>{win.ports=['Dato DUO','2- Dato DUO']},async h=>{await h.btn('Check my DUO');await h.says(/More than one/)});
  await run('MIDI permission denied',()=>{win.midiDenied=true},async h=>{await h.btn('Check my DUO');await h.says(/permission/)});

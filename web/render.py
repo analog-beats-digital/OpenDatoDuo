@@ -23,7 +23,7 @@ data['kick']=encode([int(23500*math.sin(6.283*(64*t+4*(1-math.exp(-46*t))))*math
 data['hat']=encode([int(11300*rng.uniform(-1,1)*math.exp(-42*t)) for t in time])
 sys.path.insert(0,str(here.parent/'docs/art'))
 sys.dont_write_bytecode=True
-from make_art import INK,SPRITES,SONGS
+from make_art import INK,SPRITES,SONGS,duet_steps
 images={}
 if not args.play_only:
     sys.path.insert(0,str(here.parent/'helper'))
@@ -39,9 +39,14 @@ if not args.play_only:
     raw=args.firmware.read_bytes();tag=b'ODD-USER-PADS-01';at=raw.find(tag);frames=33075
     if raw.count(tag)!=1 or any(raw[at+16:at+24+4*frames]) or at+24+4*frames>len(raw): raise SystemExit('Check the pad sound space in the firmware')
     images['install']['pads']={'at':at+16,'frames':frames}
-    images['older']=[dict(zip(('version','commit','size','sha256'),release)) for release in OLDER]
+    images['older']=[]
+    for version,commit,size,digest,*pads in OLDER:
+        old={'version':version,'commit':commit,'size':size,'sha256':digest}
+        if pads: old['pads']=dict(zip(('at','frames'),pads))
+        images['older'].append(old)
 names=['duo','ocarina','harp','arcade','frog','flute','bell','cat','seed','slidertree','knob']
 art={'ink':INK,'sprites':{n:SPRITES[n].strip('\n').split('\n') for n in names}}
+art['sprites'].update({f'duet{i+1}':rows for i,rows in enumerate(duet_steps())})
 font=base64.b64encode((here/'pixel.woff2').read_bytes()).decode()
 songs=[]
 arrangements=json.loads((here/'lessons.json').read_text())

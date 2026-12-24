@@ -12,6 +12,11 @@ const voices=[
  ['Cat Piano','#ff8cb9','C pentatonic','Purr','Hiss','Sliding meows','Tap from low to high to go from cat to kitten. Turn Release up for endless meowing.',[48,50,52,55,57,60,62,64,67,69],'purr','hiss']
 ];
 let studio,ctx,bus,analyser,selected=1,timer,beat=0;
+// A duet: the loop keeps this voice and these sliders while the keys play `selected`.
+let duet=null;
+const loopVoice=()=>duet?duet.voice:selected;
+// The two voices waiting in the duet box. The loop's follows the voice you pick until you start.
+const picks={loop:4,you:1};
 const active=new Map(), cache={};
 const color=['#ef473c','#efd021','#70be3b','#428aff','#e872da'];
 const faces=['duo','ocarina','harp','arcade','frog','flute','bell','cat'];
@@ -81,7 +86,7 @@ function pcm(id){
 }
 function end(k){
  const n=active.get(k);if(!n)return;
- active.delete(k);clearTimeout(n.t);n.b.classList.remove('hit');
+ active.delete(k);clearTimeout(n.t);n.b?.classList.remove('hit');
  const now=ctx.currentTime;if(n.g.gain.cancelAndHoldAtTime)n.g.gain.cancelAndHoldAtTime(now);else n.g.gain.cancelScheduledValues(now);n.g.gain.setTargetAtTime(0,now,n.tail);
  n.nodes.forEach(x=>x.stop(now+n.tail*6));
  if(!active.size)$('#pitch').textContent='Ready'
@@ -89,17 +94,20 @@ function end(k){
 // Away from the Play tab, lessons have their own Detune and Wave. The rest stays at home.
 const away=()=>$('#play').hidden;
 const lesson={wave:512,freq:512,release:512,detune:512,res:512};
-const pitchOf=k=>freq(voices[selected][7][k])*(selected===1?2:1);
-const sound=k=>solve(selected,away()?lesson:knobs,pitchOf(k));
-function play(k,ms=0,rate=1){
- start();end(k);const v=voices[selected],pad=k>=10,b=pad?$(k===10?'#left':'#right'):$('#keys').children[k];
- const now=ctx.currentTime,g=ctx.createGain(),nodes=[],s=pad||!selected?null:sound(k),tail=pad?.04:s?s.release/4000:.06;
- const n={b,g,nodes,tail};active.set(k,n);b.classList.add('hit');
+// Original DUO uses other notes than the rest. One semitone down, it fits a duet.
+const noteOf=(voice,k)=>voices[voice][7][k]-(duet&&voice===0&&duet.voice+selected>0?1:0);
+const pitchOf=(voice,k)=>freq(noteOf(voice,k))*(voice===1?2:1);
+// Pass the duet as `part` to play one of the loop's own notes. It never touches yours.
+function play(k,ms=0,rate=1,part=null){
+ const voice=part?part.voice:selected,id=part?'loop'+k:k,sound=()=>solve(voice,part?part.knobs:away()?lesson:knobs,pitchOf(voice,k));
+ start();end(id);const v=voices[voice],pad=k>=10,b=part?null:pad?$(k===10?'#left':'#right'):$('#keys').children[k];
+ const now=ctx.currentTime,g=ctx.createGain(),nodes=[],s=pad||!voice?null:sound(),tail=pad?.04:s?s.release/4000:.06;
+ const n={b,g,nodes,tail};active.set(id,n);b?.classList.add('hit');
  if(!frame&&!$('#play').hidden)frame=requestAnimationFrame(draw);
- const rise=pad?.001:[.004,.011,.001,.002,.001,.01,.055,.002][selected];
+ const rise=pad?.001:[.004,.011,.001,.002,.001,.01,.055,.002][voice];
  g.connect(bus);g.gain.value=0;g.gain.setTargetAtTime(.72,now,rise);
  if(s&&s.sustain<.9)g.gain.setTargetAtTime(.72*s.sustain,now+rise*4,s.decay/3000);
- const voice=selected,fx=s?colour(voice,pitchOf(k),g,nodes,now):null,layers=[];
+ const fx=s?colour(voice,pitchOf(voice,k),g,nodes,now):null,layers=[];
  fx?.follow(s,now,true);
  function source(src,level){
   let gain=ctx.createGain();gain.gain.value=level;src.connect(gain).connect(fx?fx.input:g);src.start(now);nodes.push(src);layers.push({src,gain});return layers.at(-1)
@@ -122,10 +130,10 @@ function play(k,ms=0,rate=1){
   n.tune(s)
  }
  if(pad){
-  const id=selected===1?padId(k-10):v[k-2];sample(id,rate);ms=pcm(id).duration*1000/rate;$('#pitch').textContent=selected===1?padName(k-10):v[k-7]
+  const clip=voice===1?padId(k-10):v[k-2];sample(clip,rate);ms=pcm(clip).duration*1000/rate;if(!part)$('#pitch').textContent=voice===1?padName(k-10):v[k-7]
  }else{
-  const p=v[7][k],hz=freq(p);$('#pitch').textContent=label(p+([1,5].includes(selected)?12:0));
-  switch(selected){
+  const p=noteOf(voice,k),hz=freq(p);if(!part)$('#pitch').textContent=label(p+([1,5].includes(voice)?12:0));
+  switch(voice){
    case 0:osc('square',hz/2,.24);osc('sawtooth',hz*.996,.23);break;
    case 1:{
     let o=osc('sine',2*hz,.56);const third=osc('sine',6*hz,.014);
@@ -146,7 +154,7 @@ function play(k,ms=0,rate=1){
     const detune=n.tune;
     n.tune=t=>{
      // Wave narrows the pulse, then hands over to the robot.
-     const at=ctx.currentTime,w=voice===3&&!away()?knobs.wave:512,duty=.5+.45*w/1023,mix=clamp((w-640)/383,0,1);
+     const at=ctx.currentTime,w=part?part.knobs.wave:away()?512:knobs.wave,duty=.5+.45*w/1023,mix=clamp((w-640)/383,0,1);
      const im=new Float32Array(64),re=new Float32Array(64);for(let i=1;i<64;i++){re[i]=2*Math.sin(2*Math.PI*i*duty)/(i*Math.PI);im[i]=2*(1-Math.cos(2*Math.PI*i*duty))/(i*Math.PI)}
      o.setPeriodicWave(ctx.createPeriodicWave(re,im,{disableNormalization:true}));
      detune({...t,blend:t.blend});
@@ -156,25 +164,40 @@ function play(k,ms=0,rate=1){
     n.tune(s);break
    }
    case 4:case 5:{
-    const i=Math.min(4,k),r=hz/freq(melody[i]),frog=selected===4,id=(frog?'frog':'flute')+['D','F','A','B','D2'][i];
+    const i=Math.min(4,k),r=hz/freq(melody[i]),frog=voice===4,id=(frog?'frog':'flute')+['D','F','A','B','D2'][i];
     pair(sample(id,r,frog?.68:.85,!frog),sample(id,r*(frog?.66742:1.004),frog?.32:.15,!frog),r,r*(frog?.66742:1.004),1);break
    }
    case 6:pair(sample('temple',hz/146.832,.77,true),sample('bow',hz/146.832,.23,true),hz/146.832,hz/146.832,1);break;
    case 7:{const id=hz<392?'cat':'kitten',r=hz/(hz<392?261.626:523.251);pair(sample(id,r),sample(id,r,0),r,r,1);break}
   }
-  if(s)n.follow=()=>{const t=sound(k);fx.follow(t,ctx.currentTime);n.tune?.(t);n.tail=t.release/4000}
+  if(s&&!part)n.follow=()=>{const t=sound();fx.follow(t,ctx.currentTime);n.tune?.(t);n.tail=t.release/4000}
  }
- if(ms)n.t=setTimeout(()=>end(k),ms)
+ if(ms)n.t=setTimeout(()=>end(id),ms)
 }
 function stop(){clearTimeout(timer);timer=null;beat=0;studio?.halt();[...active.keys()].forEach(end)}
-function select(i,audible=true){
- if(timer)[...active.keys()].forEach(end);else stop();selected=i;const v=voices[i];$('#num').textContent='0'+(i+1);
+// Pick a voice for the loop and the keys. With a duet, only the keys change.
+function select(i,audible=true,next=null){
+ if(next)[...active.keys()].filter(k=>typeof k==='number').forEach(end);
+ else if(timer)[...active.keys()].forEach(end);else stop();
+ selected=i;duet=next;const v=voices[i];
+ if(duet){picks.loop=duet.voice;picks.you=i}else if(i!==picks.you)picks.loop=i;
+$('#num').textContent='0'+(i+1);
  $('.box').style.setProperty('--accent',v[1]);$('#name').textContent=v[0];paint($('#face'),faces[i]);$('#scale').textContent=v[2];
  $('#hint').textContent=v[6];padLabels();
- for(const parent of ['#list','#ring'])all(parent+' button').forEach((el,j)=>{el.classList.toggle('selected',i===j);el.setAttribute('aria-pressed',i===j)});
- all('#keys button').forEach((b,k)=>{let note=label(v[7][k]+([1,5].includes(i)?12:0));b.querySelector('span').textContent=note;b.setAttribute('aria-label',note+' key '+(k+1))});
+ for(const parent of ['#list','#ring'])all(parent+' button').forEach((el,j)=>{el.classList.toggle('selected',i===j);el.setAttribute('aria-pressed',i===j);el.classList.toggle('looping',duet?.voice===j)});
+ document.body.classList.toggle('duet',!!duet);$('main').style.setProperty('--you',v[1]);$('main').style.setProperty('--loop',voices[loopVoice()][1]);
+ all('#keys button').forEach((b,k)=>{let note=label(noteOf(i,k)+([1,5].includes(i)?12:0));b.querySelector('span').textContent=note;b.setAttribute('aria-label',note+' key '+(k+1))});
  $('#sliders').disabled=!i;$('#sliderTip').textContent=i?tips[i]:'These work on a real DUO. The browser version of Original DUO keeps them still.';
- studio?.display();if(audible&&!timer)play(0,300)
+ studio?.display();if(audible&&(duet||!timer))play(0,300)
+}
+function solo(i){select(i,true,duet||{voice:selected,knobs:{...knobs}})}
+// Tap a voice for everything. Hold it for a second and only the keys change, as on the DUO.
+function choose(el,i){
+ let wait,held=false;const cancel=()=>{clearTimeout(wait);el.classList.remove('holding')};
+ el.onpointerdown=e=>{held=false;if(e.button!==0)return;el.classList.add('holding');wait=setTimeout(()=>{cancel();held=true;solo(i)},1000)};
+ el.onpointerup=el.onpointerleave=el.onpointercancel=cancel;
+ el.oncontextmenu=e=>e.preventDefault();
+ el.onclick=()=>{cancel();if(!held)select(i);held=false}
 }
 const tips=['','Detune: bend the note up to a whole tone. Wave: vibrato or breath. Res: short plucks or a singing sweep.','Wave: shimmer or grit. Detune: a deep harp or more sparkle.','Wave: thinner pulse, then a robot. Detune: a deep partner or a wide shimmer.','Wave: gargle or growl. Detune: a whole pond. Long Release: they keep croaking.','Wave: flutter tongue or a breathy growl. Detune: a second flute.','Wave: slow tremble or grit. Detune: from choir to strings. Release: a huge hall.','Wave: purr or snarl. Detune: two cats arguing. Long Release: they keep meowing.'];
 for(const [id,name] of [['wave','Wave'],['freq','Freq'],['release','Release'],['detune','Detune'],['res','Res']]){
@@ -185,7 +208,7 @@ for(const [id,name] of [['wave','Wave'],['freq','Freq'],['release','Release'],['
 }
 $('#center').onclick=()=>all('#sliders input').forEach(r=>r.ondblclick());
 voices.forEach((v,i)=>{
- const angle=(i+.5)*Math.PI/4,b=button('#ring',i+1,()=>select(i)),l=button('#list','',()=>select(i));
+ const angle=(i+.5)*Math.PI/4,b=button('#ring',i+1),l=button('#list','');choose(b,i);choose(l,i);
  b.style.left=50+37*Math.sin(angle)+'%';b.style.top=50-37*Math.cos(angle)+'%';b.title=v[0];b.setAttribute('aria-label','Voice '+(i+1)+' '+v[0]);
  l.innerHTML='<strong>'+(i+1)+' '+v[0]+'<span>'+v[5]+'</span></strong>';l.prepend(sprite(faces[i]));
  const div=document.createElement('article');div.className='card';

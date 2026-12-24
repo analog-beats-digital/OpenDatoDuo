@@ -651,6 +651,68 @@ def select():
     a.save('select.svg')
 
 
+def duet_steps():
+    """Four DUOs, one for each step of a duet: rows of ink, 60 wide and 50 tall."""
+    def put(px, rows, x, y):
+        for j, row in enumerate(rows):
+            for i, c in enumerate(row):
+                if c != '.' and 0 <= y + j < 50:
+                    px[y + j][x + i] = c
+
+    def step(arrows=False, ring=None, play=None, keys=False, hands=(), notes=()):
+        px = [list(r) for r in duo_front(arrows, False)] + [['.'] * 60 for _ in range(6)]
+        for i, c in enumerate(ring or ''):
+            cx, cy = map(round, ring_spot(i, 29.5, 20.5, 9.6))
+            for y in range(44):
+                for x in range(60):
+                    if math.hypot(x - cx, y - cy) <= 2.3:
+                        px[y][x] = c
+        for y in range(44):
+            for x in range(60):
+                if play and px[y][x] == 'a' and math.hypot(x - 29.5, y - 20.5) <= 2.9:
+                    px[y][x] = play
+        x = 7
+        for i in range(10):
+            for y in range(36, 42):
+                for dx in (0, 2):
+                    if keys:
+                        px[y][x + dx] = 'rygbp'[i % 5]
+            x += 7 if i in (1, 4, 6) else 4
+        for name, places in (('note', notes), ('hand', hands)):
+            for x, y in places:
+                # Yellow hands and purple notes stand out against the white DUO.
+                art = SPRITES[name].replace('w', 'y') if name == 'hand' else SPRITES[name].replace('y', 'P')
+                put(px, art.strip('\n').split('\n'), x, y)
+        return [''.join(r) for r in px]
+
+    blue = tuple(map(round, ring_spot(1, 29.5, 20.5, 9.6)))
+    every = ''.join(v[2] for v in VOICES)
+    return [step(ring='g' * 8, play='g', hands=[(26, 22)]),
+            step(arrows=True, ring='g' * 8, play='g', hands=[(7, 31), (42, 31)]),
+            step(ring=every, play='g', hands=[(blue[0] - 4, blue[1] + 2)]),
+            step(ring='g' * 8, play='b', keys=True, hands=[(26, 35)], notes=[(12, 25), (43, 23)])]
+
+
+DUET = [('g', 'PLAY A LOOP', 'press the middle button'), ('r', 'HOLD BOTH', 'red arrows, 2 seconds. let go.'),
+        ('b', 'HOLD A COLOR', 'for 1 second'), ('t', 'SOLO!', 'the loop keeps its voice')]
+
+
+def duet():
+    a = Scene(1000, 1130, 'Duet mode in four steps. 1: play a loop. 2: hold both red arrow buttons for 2 seconds, then let go. '
+              '3: hold a color for 1 second. 4: solo. The loop keeps its voice. To stop, open the colors again and tap any one.')
+    a.stars(30, 80, 19)
+    a.title('DUET MODE', 24, 7, 'ygtbPpo')
+    for i, ((ink, verb, line), rows) in enumerate(zip(DUET, duet_steps())):
+        x, y = 20 + i % 2 * 490, 100 + i // 2 * 485
+        a.panel(x, y, 470, 465, INK[ink])
+        a.title(str(i + 1), y + 16, 7, ink, x + 18, shadow=False)
+        a.title(verb, y + 22, 5, ink, x + 76, shadow=False)
+        a.grid(rows, x + 25, y + 74, 7)
+        a.text(line, x + 235, y + 447, 23, weight=800)
+    a.text('BACK TO ONE VOICE: open the colors again and tap any one.', 500, 1098, 23, '#a4d8ff', weight=800)
+    a.save('duet.svg')
+
+
 def songbook():
     height = 150 + sum(52 + 50 * len(lines) for _, _, _, lines in SONGS)
     a = Scene(1000, height, 'Color songbook. The same key numbers are written as text on this page.')
@@ -690,6 +752,7 @@ if __name__ == '__main__':
     warning()
     trail()
     select()
+    duet()
     banner('play.svg', 'HOW TO PLAY', 'pick a color. press a key. be a frog.', ('frog', 'cat'), 'ggttbbP', 'How to play. Pick a color, press a key, be a frog.')
     banner('install.svg', 'INSTALL', 'go slow. keep the cable in. breathe.', ('chip', 'plug'), 'yyyoooo', 'Install. Go slow, keep the cable in, breathe.')
     banner('rescue.svg', 'STUCK?', 'an update stopped halfway. breathe first.', ('cloud', 'seed'), 'pppPPPP', 'Stuck? An update stopped halfway. Breathe first.')

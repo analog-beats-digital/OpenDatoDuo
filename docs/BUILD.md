@@ -34,7 +34,7 @@ export TOOLCHAIN_DIR=/Applications/ArmGNUToolchain/12.3.rel1/arm-none-eabi
 bash build.sh out
 ```
 
-The script downloads a pinned version of Dato's source, applies the patch, makes the sounds, runs six test suites and compiles `out/OpenDatoDuo-2.1.bin`. Use a new folder name each time.
+The script downloads a pinned version of Dato's source, applies the patch, makes the sounds, runs seven test suites and compiles `out/OpenDatoDuo-2.1.bin`. Use a new folder name each time.
 
 Compare it with the prebuilt one:
 

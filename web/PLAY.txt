@@ -29,6 +29,10 @@ Loop lab
 Choose Edit loop, then Clear. Play eight keys or use Rest to leave a space.
 Tap L and R to add the pads. Press Play and try changing voices as it runs.
 
+Duet mode
+Press Start a duet, then play the keys. The loop keeps one voice and you play the
+other. Choose both voices in the same box. Nothing you play is recorded.
+
 Open Share or load a loop and paste this Frog Choir pattern to try it.
 OD1-5-120-13435431-10002000
 

@@ -173,6 +173,72 @@ async function installTests(p){
  console.log('PASS corrupt readback blocked and simulated recovery verified')
 }
 
+// The loop keeps its voice and sliders. The keys get their own and never change the loop.
+async function duetTests(p){
+ await p.goto(pageURL('play'));
+ const ring=i=>p.locator('#ring button').nth(i),code=()=>p.inputValue('#myCode');
+ const hold=async(el,ms)=>{await el.scrollIntoViewIfNeeded();const b=await el.boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up()};
+ const state=()=>p.evaluate(()=>({selected,loop:duet?.voice??null}));
+ // Write down every sound that starts: which voice, whose slider, which note.
+ const spy=()=>p.evaluate(()=>{window.heard=[];const real=solve;solve=(voice,k,hz)=>{heard.push([voice,k.wave,Math.round(hz)]);return real(voice,k,hz)}});
+ await spy();
+ await ring(4).click();await p.fill('#k-wave','900');await p.click('#run');const kept=await code();assert.match(kept,/^OD1-5-/);
+ // A short press is still a tap. A second makes a duet, and letting go does nothing more.
+ await hold(ring(1),700);assert.deepEqual(await state(),{selected:1,loop:null});await ring(4).click();assert.equal(await p.inputValue('#k-wave'),'900');
+ await hold(ring(1),1150);assert.deepEqual(await state(),{selected:1,loop:4});
+ assert.equal(await p.textContent('#run'),'Stop');assert.equal(await code(),kept);assert.equal(await p.inputValue('#soloVoice'),'1');
+ assert(await p.isDisabled('#write'));assert.match(await p.textContent('#editHint'),/Frog Choir.*Ocarina/);
+ await p.fill('#k-wave','100');await p.waitForTimeout(400);await p.evaluate(()=>{heard.length=0});
+ await p.keyboard.down('a');await p.waitForTimeout(3000);
+ let got=await p.evaluate(()=>({heard:[...heard],mine:active.has(0),hit:document.querySelectorAll('#keys .hit').length}));
+ assert(got.mine);assert.equal(got.hit,1);// a held key outlasts the loop's notes, and the loop doesn't press your keys
+ assert(got.heard.filter(h=>h[0]===4).length>5);assert(got.heard.every(h=>h[0]===4?h[1]===900:h[0]===1&&h[1]===100));
+ await p.keyboard.up('a');for(const k of 'sdfghjkl;zx')await p.keyboard.press(k);
+ assert.equal(await p.textContent('#left'),'ZEureka');assert.equal(await code(),kept);
+ // Steps mute instead of changing.
+ await p.click('.step:nth-child(1) .stepnote');assert.match(await p.getAttribute('.step:nth-child(1) .stepnote','aria-label'),/muted/);assert.equal(await code(),kept);
+ await p.click('.step:nth-child(1) .stepnote');assert.doesNotMatch(await p.getAttribute('.step:nth-child(1) .stepnote','aria-label'),/muted/);
+ // Stop and start: still a duet, still nothing recorded.
+ await p.click('#run');for(const k of 'asdf')await p.keyboard.press(k);assert.equal(await code(),kept);assert.deepEqual(await state(),{selected:1,loop:4});await p.click('#run');
+ // Another hold changes your voice only. The list and the menu do the same.
+ await hold(p.locator('#list button').nth(7),1150);assert.deepEqual(await state(),{selected:7,loop:4});
+ await p.selectOption('#soloVoice','0');assert.deepEqual(await state(),{selected:0,loop:4});
+ // Original DUO moves down a semitone to fit, as loop or keys, but not when both are.
+ const note=k=>p.evaluate(k=>noteOf(0,k),k);assert.equal(await note(0),48);
+ await ring(4).click();assert.deepEqual(await state(),{selected:4,loop:null});assert.equal(await note(0),49);
+ await ring(0).click();await hold(ring(0),1150);assert.equal(await note(0),49);await p.selectOption('#soloVoice','2');assert.equal(await note(0),48);
+ // A tap ends it. So does another tab, and the loop's voice comes back.
+ await ring(5).click();assert.deepEqual(await state(),{selected:5,loop:null});assert(await p.isEnabled('#write'));
+ await hold(ring(6),1150);await p.click('[data-tab=songs]');await p.click('[data-tab=play]');assert.deepEqual(await state(),{selected:5,loop:null});
+ await hold(ring(6),1150);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('odd.voice'))),5);
+ // The duet box: a first visit is one press from frogs and an ocarina.
+ await p.evaluate(()=>localStorage.clear());await p.reload();await spy();
+ const box=()=>p.evaluate(()=>[+$('#duetLoop').value,+$('#soloVoice').value,$('#duetGo').textContent,$('#run').textContent]);
+ assert.deepEqual(await box(),[4,1,'Start a duet','Play']);const mine=await code();
+ await p.click('#duetGo');assert.deepEqual(await state(),{selected:1,loop:4});assert.deepEqual(await box(),[4,1,'Stop the duet','Stop']);
+ await p.waitForTimeout(900);await p.keyboard.press('a');assert(await p.evaluate(()=>heard.some(h=>h[0]===4)&&heard.some(h=>h[0]===1)));
+ await p.selectOption('#soloVoice','7');await p.selectOption('#duetLoop','2');assert.deepEqual(await state(),{selected:7,loop:2});assert.equal(await p.textContent('#run'),'Stop');
+ await p.click('#run');assert.deepEqual(await box(),[2,7,'Start a duet','Play']);await p.click('#duetGo');assert.deepEqual(await state(),{selected:7,loop:2});await p.click('#duetGo');
+ assert.deepEqual(await state(),{selected:2,loop:null});
+ // Stopping gives back the voice you had. Your loop is safe, and an empty one gets the demo.
+ await p.selectOption('#duetLoop','4');await p.selectOption('#soloVoice','1');await ring(1).click();assert.equal(await code(),mine);
+ await p.click('#duetGo');await p.click('#duetGo');assert.deepEqual(await state(),{selected:1,loop:null});assert.equal(await code(),mine);assert.deepEqual(await box(),[4,1,'Start a duet','Play']);
+ await ring(3).click();assert.deepEqual((await box()).slice(0,2),[3,1]);
+ await p.click('#clear');await p.click('#duetGo');assert.match(await code(),/-13542310-/);await p.click('#duetGo');await p.click('#undo');assert.match(await code(),/-00000000-/);
+ // The guide leads here and back.
+ await p.click('#duetHow');assert(await p.isVisible('#duetGuide canvas'));await p.click('#duetTry');assert.deepEqual(await box(),[3,1,'Stop the duet','Stop'])
+
+ for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:840});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'duet '+width)}
+ // Every pair of voices makes both sounds.
+ await p.setViewportSize({width:1280,height:840});await p.reload();await spy();
+ for(let l=1;l<8;l++)for(let k=1;k<8;k++){
+  await p.evaluate(([l,k])=>{stop();select(l,false);solo(k);heard.length=0;play(0,80,1,duet);play(4,80)},[l,k]);
+  assert.deepEqual(await p.evaluate(()=>heard.map(h=>h[0])),[l,k])
+ }
+ await p.evaluate(()=>localStorage.clear());
+ console.log('PASS duet: hold, tap, own sliders, nothing recorded, mute, tuning, every pair and layout')
+}
+
 async function playerTests(p){
  const raw=fs.readFileSync(new URL(pageURL('play')),'utf8');
  assert.doesNotMatch(raw,/navigator\.(usb|hid|requestMIDIAccess)|fetch\(|"sha256"|data-tab="install"|\/Users\//);
@@ -298,7 +364,7 @@ async function playerTests(p){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
  try{
-  for(const test of [playerTests,installTests]){
+  for(const test of [duetTests,playerTests,installTests]){
    const p=await browser.newPage();
    p.setDefaultTimeout(16000);
    p.on('pageerror',e=>{console.error(e);errors.push(e)});
