@@ -6,7 +6,19 @@
 
 Open it in Chrome or Edge and play all eight voices. **You don't need a DUO.** The same file has the experimental installer for a Mac or Windows PC. It's free, it's silly, and it's not an official Dato product.
 
-### 🎬 See it in 30 seconds
+### 🎄 New: three presents for your DUO
+
+https://github.com/user-attachments/assets/ec2212d4-6636-4239-a6a7-e412f2fc9334
+
+Merry Christmas! Everything in this video is in the current release, 0.1.0-alpha.8:
+
+- 🎵 **Duet mode.** A loop keeps playing in one voice while you solo over it in another. [How it works](docs/PLAY.md#duet-mode)
+- 🔒 **Ocarina lock.** Tap a key and the note rings on its own, so both hands are free to bend it. [How it works](docs/PLAY.md#lock-mode)
+- 🎤 **Your own sounds.** Swap the two pads of any voice for noises of your own, up to 16 in all. [How it works](docs/PLAY.md#put-your-own-sounds-on-the-pads)
+
+*This is a computer-made 3D film, not footage of a real DUO. Won't play? [Download it in full size](https://github.com/analog-beats-digital/OpenDatoDuo/releases/download/v0.1.0-alpha.8/OpenDatoDuo-Christmas.mp4). Read the warnings below before you install.*
+
+### 🎬 See the basics in 30 seconds
 
 https://github.com/user-attachments/assets/84b6c892-b3b8-4948-bdd4-05d8a1c860eb
 
